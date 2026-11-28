@@ -224,8 +224,9 @@ class MonitorService(Device):
         (or, for a derived sensor, any of its source sensors) is failing its sanity
         check. A value rejected by the sanity check is a problem with the value the
         device reported, not with the health of the service, and a restart cannot fix
-        it. The sensor itself is marked unavailable, and is disabled until restart
-        if the sanity check keeps failing.
+        it. The sensor itself is marked unavailable, and (when
+        ``sanity_check_failures_increment`` is enabled) is disabled once its
+        failures reach ``max_failures``.
         """
         sensor = self._topic_sensors.get(topic)
         if sensor is None:

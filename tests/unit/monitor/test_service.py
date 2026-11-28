@@ -27,7 +27,6 @@ class DummyReadable(ReadableSensorMixin):
         self._publishable = publishable
         self._monitorable = monitorable
         self._sanity_check_failures = 0
-        self._sanity_check_disabled = False
 
 
 class DummyDevice:
@@ -215,14 +214,12 @@ async def test_topic_health_ignores_sensor_failing_sanity_check(monkeypatch):
     assert await svc._check_topic_health() == 0
     assert monitored.notified is False
 
-    # Disabled until restart: still ignored
+    # Disabled after reaching max_failures: still ignored
     sensor._sanity_check_failures = 10
-    sensor._sanity_check_disabled = True
     assert await svc._check_topic_health() == 0
 
     # A sensor recovering from sanity check failures is monitored again
     sensor._sanity_check_failures = 0
-    sensor._sanity_check_disabled = False
     assert await svc._check_topic_health() == 1
 
 

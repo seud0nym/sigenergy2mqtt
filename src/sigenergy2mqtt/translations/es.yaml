@@ -2180,7 +2180,7 @@ class:
     name: Producción PV de Terceros Total
   SanityCheckFailuresIncrement:
     attributes:
-      comment: If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Regardless of this setting, a sensor that fails the sanity check on as many consecutive reads as the allowed threshold for errors is disabled until the next restart.
+      comment: Si se activa esta opción, el recuento de fallos de lectura del sensor se incrementará cuando falle una comprobación de integridad. Si los fallos de lectura del sensor superan el umbral de errores permitido, el sensor se desactivará hasta el siguiente reinicio. Desactive esta opción si un exceso de fallos en la comprobación de integridad provoca que se desactiven sensores.
     name: Incremento de los fallos en las comprobaciones de validez
   SelectSensor:
     attributes:

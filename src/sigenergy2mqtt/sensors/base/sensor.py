@@ -195,11 +195,10 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         self._max_failures: int = 10
         self._max_failures_retry_interval: int = 0
         self._next_retry: float | None = None
-        # Consecutive sanity check failures. These are counted whether or not
-        # sanity_check_failures_increment is enabled: once max_failures is
-        # reached the sensor is in error and is not published until a restart.
+        # Consecutive sanity check failures since the last valid state. Tracked
+        # whether or not sanity_check_failures_increment is enabled, so that the
+        # monitor can tell a rejected value from a sensor that is not updating.
         self._sanity_check_failures: int = 0
-        self._sanity_check_disabled: bool = False
 
         # MQTT configuration
         self._qos: int = 0
@@ -475,18 +474,13 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
     def sanity_check_failing(self) -> bool:
         """Whether the latest state acquisition(s) were rejected by the sanity check.
 
-        True from the first sanity check failure until a valid state is acquired,
-        and permanently (until restart) once the sensor has been disabled because
-        of repeated sanity check failures. A value rejected by the sanity check
-        says nothing about the health of the service, so the monitor does not
-        treat the sensor's topic as overdue while this is True.
+        True from the first sanity check failure until a valid state is acquired
+        (or another kind of failure occurs), including after publishing has been
+        disabled because of repeated sanity check failures. A value rejected by the
+        sanity check says nothing about the health of the service, so the monitor
+        does not treat the sensor's topic as overdue while this is True.
         """
-        return self._sanity_check_failures > 0 or self._sanity_check_disabled
-
-    @property
-    def sanity_check_disabled(self) -> bool:
-        """Whether publishing is disabled until restart because of repeated sanity check failures."""
-        return self._sanity_check_disabled
+        return self._sanity_check_failures > 0
 
     @property
     def publish_raw(self) -> bool:
@@ -1100,9 +1094,6 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         Returns:
             True if should attempt publish
         """
-        if self._sanity_check_disabled:
-            return False
-
         now = time.time()
         should_publish = self._failures < self._max_failures or (self._next_retry is not None and self._next_retry <= now)
 
@@ -1359,7 +1350,7 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         if active_config.home_assistant.enabled:
             self.publish_availability(mqtt_client, "offline")
 
-        if self._sanity_check_disabled or self._failures >= self._max_failures:
+        if self._failures >= self._max_failures:
             self._log_publish_disabled()
 
         return False
@@ -1370,12 +1361,7 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         Args:
             error: The exception that occurred
         """
-        if isinstance(error, SanityCheckException):
-            self._sanity_check_failures += 1
-            if self._sanity_check_failures >= self._max_failures:
-                self._sanity_check_disabled = True
-            if self.debug_logging:
-                logger.debug(f"{self.log_identity} sanity_check_failures={self._sanity_check_failures} max_failures={self._max_failures} disabled={self._sanity_check_disabled}")
+        self._sanity_check_failures = self._sanity_check_failures + 1 if isinstance(error, SanityCheckException) else 0
         if isinstance(error, SanityCheckException) and not active_config.sanity_check_failures_increment:
             if self.debug_logging:
                 logger.debug(f"{self.log_identity} SanityCheck failure ignored for failure counting ({self._failures} failures)")
@@ -1390,13 +1376,8 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
 
     def _log_publish_disabled(self) -> None:
         """Log that publishing has been disabled due to too many failures."""
-        affected = [s.__class__.__name__ for s in self.derived_sensors.values()]
-        if self._sanity_check_disabled:
-            logger.error(
-                f"{self.log_identity} Publishing DISABLED until restart ({self._sanity_check_failures} consecutive sanity check failures >= {self._max_failures}) Affected derived sensors={','.join(affected)}"
-            )
-            return
         next_str = "restart" if self._next_retry is None else time.strftime("%c", time.localtime(self._next_retry))
+        affected = [s.__class__.__name__ for s in self.derived_sensors.values()]
         logger.warning(f"{self.log_identity} Publishing DISABLED until {next_str} ({self._failures} failures >= {self._max_failures}) Affected derived sensors={','.join(affected)}")
 
     def publish_availability(self, mqtt_client: mqtt.Client, payload: str | bytes, *, force: bool = False) -> None:

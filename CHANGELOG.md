@@ -10,11 +10,11 @@
 ### Changed
 
 - Updated pycryptodome from 4.5.0 to 4.6.0
+- `sanity-check-failures-increment` now defaults to `true`, so sensors that repeatedly fail their sanity check are disabled once they reach their `max-failures` threshold. Set it to `false` if excessive sanity check failures are causing sensors to be disabled (#374)
 
 ### Fixed
 
 - Sensors failing their sanity check no longer cause the health status to become degraded (#374)
-- A sensor that fails its sanity check on as many consecutive reads as its `max-failures` threshold is now marked unavailable and disabled until restart, even when `sanity-check-failures-increment` is false (#374)
 
 ---
 

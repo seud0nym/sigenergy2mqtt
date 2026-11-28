@@ -2180,7 +2180,7 @@ class:
     name: Gesamte Drittanbieter-PV-Produktion
   SanityCheckFailuresIncrement:
     attributes:
-      comment: If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Regardless of this setting, a sensor that fails the sanity check on as many consecutive reads as the allowed threshold for errors is disabled until the next restart.
+      comment: Wenn diese Option aktiviert ist, wird die Anzahl der Sensor-Auslesefehler erhöht, sobald eine Plausibilitätsprüfung fehlschlägt. Überschreiten die Sensor-Auslesefehler den zulässigen Schwellenwert für Fehler, wird der Sensor bis zum nächsten Neustart deaktiviert. Deaktivieren Sie diese Option, wenn übermäßig viele fehlgeschlagene Plausibilitätsprüfungen dazu führen, dass Sensoren deaktiviert werden.
     name: Anstieg der Fehler bei der Plausibilitätsprüfung
   SelectSensor:
     attributes:

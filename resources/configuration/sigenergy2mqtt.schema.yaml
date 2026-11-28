@@ -41,7 +41,7 @@ properties:
   sanity-check-failures-increment:
     description: "Increment sensor read failures when a sanity check fails."
     type: boolean
-    default: false
+    default: true
   no-ems-mode-check:
     description: "Turn off validation that disables ESS limits when EMS control mode is not Command Charging/Discharging."
     type: boolean
