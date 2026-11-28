@@ -1344,6 +1344,7 @@ class:
       '2': Storing
       '3': Uitgeschakeld
       '7': Omgevingsafwijking
+      '9': Slaapstand
   InverterSelfConsumedPower:
     attributes:
       source: Schatting van eigen verbruik omvormer (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: Totale Derde Partij PV Productie
   SanityCheckFailuresIncrement:
     attributes:
-      comment: Indien ingeschakeld, wordt het aantal mislukte sensoruitlezingen verhoogd wanneer een controle mislukt. Als het aantal mislukte sensoruitlezingen de toegestane foutdrempel overschrijdt, wordt de sensor uitgeschakeld tot de volgende herstart.
+      comment: If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Regardless of this setting, a sensor that fails the sanity check on as many consecutive reads as the allowed threshold for errors is disabled until the next restart.
     name: Toename van het aantal mislukte sanity checks
   SelectSensor:
     attributes:

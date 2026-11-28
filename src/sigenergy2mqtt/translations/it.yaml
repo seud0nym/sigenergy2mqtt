@@ -1344,6 +1344,7 @@ class:
       '2': Guasto
       '3': Spento
       '7': Anomalia Ambientale
+      '9': Riposo
   InverterSelfConsumedPower:
     attributes:
       source: Stima dell'autoconsumo dell'inverter (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: Produzione PV di Terze Parti Totale
   SanityCheckFailuresIncrement:
     attributes:
-      comment: Se abilitata, il conteggio degli errori di lettura del sensore verrà incrementato in caso di esito negativo di un controllo di integrità. Se il numero di errori di lettura del sensore supera la soglia consentita, il sensore verrà disabilitato fino al prossimo riavvio.
+      comment: If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Regardless of this setting, a sensor that fails the sanity check on as many consecutive reads as the allowed threshold for errors is disabled until the next restart.
     name: Incremento degli errori di verifica di validità
   SelectSensor:
     attributes:

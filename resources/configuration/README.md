@@ -189,6 +189,8 @@ If true, the number of sensor read failures will be incremented when a sanity ch
 
 If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart.
 
+Regardless of this setting, a sensor whose value fails the sanity check on as many consecutive reads as the allowed threshold for errors is marked unavailable and disabled until the next restart. Sanity check failures do not cause the health status to become degraded.
+
 <a id="opt_sensor_debug_logging"></a>
 ### Sensor Debug Logging
 <table>

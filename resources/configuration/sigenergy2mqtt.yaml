@@ -70,6 +70,9 @@ sanity-check-default-kw: 500.0
 #   description:  If true, the number of sensor read failures will be
 #                 incremented when a sanity check fails. If false, the
 #                 number of sensor read failures will not be incremented.
+#                 Regardless of this setting, a sensor that fails the
+#                 sanity check on as many consecutive reads as the allowed
+#                 threshold for errors is disabled until the next restart.
 sanity-check-failures-increment: false
 # no-ems-mode-check
 #   added: 2026.1.13

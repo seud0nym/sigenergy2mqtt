@@ -197,13 +197,11 @@ class MonitorService(Device):
         async with self._lock:
             overdue: dict[str, MonitoredSensor] = {
                 t: s for t, s in self._topics.items()
-                if self._monitor_topic_updates
-                and (t not in self._topic_sensors or self._topic_sensors[t].monitorable) and s.is_overdue
+                if self._monitor_topic_updates and self._is_health_relevant(t) and s.is_overdue
             }
             still_degraded: dict[str, MonitoredSensor] = {
                 t: s for t, s in self._topics.items()
-                if self._monitor_topic_updates
-                and (t not in self._topic_sensors or self._topic_sensors[t].monitorable) and s.notified
+                if self._monitor_topic_updates and self._is_health_relevant(t) and s.notified
             }
         if any(overdue):
             # While Modbus or MQTT is down every affected topic goes overdue, as do cloud topics while
@@ -218,6 +216,25 @@ class MonitorService(Device):
                     cloud_outage if isinstance(source, CloudSensor) else outage,
                 )
         return len(overdue) + len(still_degraded)
+
+    def _is_health_relevant(self, topic: str) -> bool:
+        """Return whether an overdue *topic* should count against the service health.
+
+        A topic is not relevant if its sensor is not monitorable, or if its sensor
+        (or, for a derived sensor, any of its source sensors) is failing its sanity
+        check. A value rejected by the sanity check is a problem with the value the
+        device reported, not with the health of the service, and a restart cannot fix
+        it. The sensor itself is marked unavailable, and is disabled until restart
+        if the sanity check keeps failing.
+        """
+        sensor = self._topic_sensors.get(topic)
+        if sensor is None:
+            return True
+        if not sensor.monitorable or sensor.sanity_check_failing:
+            return False
+        if isinstance(sensor, DerivedSensor) and any(src.sanity_check_failing for src in sensor.bound_source_sensors):
+            return False
+        return True
 
     async def _collect_dashboard_states(self) -> dict[str, Any]:
         """Diagnostics provider callback: exposes the latest selected plant states."""

@@ -326,7 +326,7 @@ async def test_overdue_cloud_topics_during_cloud_outage_are_debug(caplog):
         return sensor
 
     svc._topics = {"cloud/t": overdue("Cloud Mode"), "modbus/t": overdue("Plant Power")}
-    svc._topic_sensors = {"cloud/t": MagicMock(spec=CloudSensor, monitorable=True), "modbus/t": MagicMock(monitorable=True)}
+    svc._topic_sensors = {"cloud/t": MagicMock(spec=CloudSensor, monitorable=True, sanity_check_failing=False), "modbus/t": MagicMock(monitorable=True, sanity_check_failing=False)}
 
     outage_tracker("cloud://1000").failure("no response within 30s")
     with caplog.at_level(logging.DEBUG):

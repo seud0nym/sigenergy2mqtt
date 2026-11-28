@@ -26,6 +26,8 @@ class DummyReadable(ReadableSensorMixin):
         self["state_topic"] = state_topic
         self._publishable = publishable
         self._monitorable = monitorable
+        self._sanity_check_failures = 0
+        self._sanity_check_disabled = False
 
 
 class DummyDevice:
@@ -195,6 +197,53 @@ async def test_topic_health_ignores_sensor_while_dynamically_unmonitorable(monke
     sensor.monitorable = True
     assert await svc._check_topic_health() == 1
     assert monitored.notified is True
+
+
+@pytest.mark.asyncio
+async def test_topic_health_ignores_sensor_failing_sanity_check(monkeypatch):
+    """A value rejected by the sanity check must not degrade the service health (#374)."""
+    monkeypatch.setattr(active_config, "repeated_state_publish_interval", 0)
+    svc = MonitorService([])
+    svc._started = 0
+    topic = "topic/running_state"
+    sensor = DummyReadable(name="running_state", scan_interval=5, state_topic=topic)
+    monitored = MonitoredSensor("Dev", "Running State", "Running State", 5, "", last_seen=time.time() - 20)
+    svc._topics[topic] = monitored
+    svc._topic_sensors[topic] = sensor
+
+    sensor._sanity_check_failures = 3
+    assert await svc._check_topic_health() == 0
+    assert monitored.notified is False
+
+    # Disabled until restart: still ignored
+    sensor._sanity_check_failures = 10
+    sensor._sanity_check_disabled = True
+    assert await svc._check_topic_health() == 0
+
+    # A sensor recovering from sanity check failures is monitored again
+    sensor._sanity_check_failures = 0
+    sensor._sanity_check_disabled = False
+    assert await svc._check_topic_health() == 1
+
+
+@pytest.mark.asyncio
+async def test_topic_health_ignores_derived_sensor_whose_source_fails_sanity_check(monkeypatch):
+    from sigenergy2mqtt.sensors.base import DerivedSensor
+
+    monkeypatch.setattr(active_config, "repeated_state_publish_interval", 0)
+    svc = MonitorService([])
+    svc._started = 0
+    topic = "topic/derived"
+    source = DummyReadable(name="source", scan_interval=5, state_topic="topic/source")
+    derived = MagicMock(spec=DerivedSensor, monitorable=True, sanity_check_failing=False, bound_source_sensors=[source])
+    svc._topics[topic] = MonitoredSensor("Dev", "Derived", "Derived", 5, "", last_seen=time.time() - 20)
+    svc._topic_sensors[topic] = derived
+
+    source._sanity_check_failures = 1
+    assert await svc._check_topic_health() == 0
+
+    source._sanity_check_failures = 0
+    assert await svc._check_topic_health() == 1
 
 @pytest.mark.asyncio
 async def test_monitor_service_logs_degraded_only_on_transition(caplog: pytest.LogCaptureFixture):

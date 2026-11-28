@@ -3,9 +3,18 @@
 
 [Unreleased]
 
+### Added
+
+- Added the undocumented Inverter Running State 9 (Dormancy), reported when the battery is depleted and there is no PV (#374)
+
 ### Changed
 
 - Updated pycryptodome from 4.5.0 to 4.6.0
+
+### Fixed
+
+- Sensors failing their sanity check no longer cause the health status to become degraded (#374)
+- A sensor that fails its sanity check on as many consecutive reads as its `max-failures` threshold is now marked unavailable and disabled until restart, even when `sanity-check-failures-increment` is false (#374)
 
 ---
 

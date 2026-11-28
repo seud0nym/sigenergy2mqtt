@@ -1344,6 +1344,7 @@ class:
       '2': 고장
       '3': 전원 꺼짐
       '7': 환경 이상
+      '9': 휴면
   InverterSelfConsumedPower:
     attributes:
       source: 인버터 자가 소비 추정치 (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: 제3자 PV 총 생산량
   SanityCheckFailuresIncrement:
     attributes:
-      comment: 이 기능이 활성화되어 있는 경우, 정상성 검사(sanity check)에 실패하면 센서 판독 실패 횟수가 증가합니다. 센서 판독 실패 횟수가 허용된 오류 임계값을 초과하면, 다음 재시작 시까지 해당 센서가 비활성화됩니다.
+      comment: If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Regardless of this setting, a sensor that fails the sanity check on as many consecutive reads as the allowed threshold for errors is disabled until the next restart.
     name: 정상성 검사 실패 증가
   SelectSensor:
     attributes:
