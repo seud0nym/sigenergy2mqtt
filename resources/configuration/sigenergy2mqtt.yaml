@@ -66,11 +66,13 @@ monitor-topic-updates: true
 sanity-check-default-kw: 500.0
 # sanity-check-failures-increment
 #   added: 2026.1.21
-#   default: false
+#   default: true
 #   description:  If true, the number of sensor read failures will be
 #                 incremented when a sanity check fails. If false, the
 #                 number of sensor read failures will not be incremented.
-sanity-check-failures-increment: false
+#                 Set to false if excessive sanity check failures are
+#                 causing sensors to be disabled.
+sanity-check-failures-increment: true
 # no-ems-mode-check
 #   added: 2026.1.13
 #   default: false for firmware SPC112 and earlier, true for SPC113 and later

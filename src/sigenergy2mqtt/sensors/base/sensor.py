@@ -195,6 +195,10 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         self._max_failures: int = 10
         self._max_failures_retry_interval: int = 0
         self._next_retry: float | None = None
+        # Consecutive sanity check failures since the last valid state. Tracked
+        # whether or not sanity_check_failures_increment is enabled, so that the
+        # monitor can tell a rejected value from a sensor that is not updating.
+        self._sanity_check_failures: int = 0
 
         # MQTT configuration
         self._qos: int = 0
@@ -329,6 +333,9 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         """Record an unsuccessful read that did not raise an exception."""
         self._read_failed = True
         self._read_error = True
+        # Not a sanity check failure (e.g. a timeout), so the sensor is no longer
+        # failing only because of its sanity check
+        self._sanity_check_failures = 0
 
     def is_read_current(self, max_age: float) -> bool:
         """Return whether the latest state comes from a healthy, recent read.
@@ -465,6 +472,18 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         else:
             self._monitorable = value
             logger.debug(f"{self.log_identity}.monitorable set to {value}")
+
+    @property
+    def sanity_check_failing(self) -> bool:
+        """Whether the latest state acquisition(s) were rejected by the sanity check.
+
+        True from the first sanity check failure until a valid state is acquired
+        (or another kind of failure, such as a timeout, occurs), including after publishing has been
+        disabled because of repeated sanity check failures. A value rejected by the
+        sanity check says nothing about the health of the service, so the monitor
+        does not treat the sensor's topic as overdue while this is True.
+        """
+        return self._sanity_check_failures > 0
 
     @property
     def publish_raw(self) -> bool:
@@ -1140,6 +1159,10 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
             self._failures = 0
             self._failed_during_outage = False
             self._next_retry = None
+        if self._sanity_check_failures > 0:
+            if self.debug_logging:
+                logger.debug(f"{self.log_identity} Resetting sanity check failure count from {self._sanity_check_failures} to 0 because valid state acquired (state={state})")
+            self._sanity_check_failures = 0
 
         # Pre-publish handling
         await self._pre_publish(state, mqtt_client, transport, republish)
@@ -1341,6 +1364,7 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         Args:
             error: The exception that occurred
         """
+        self._sanity_check_failures = self._sanity_check_failures + 1 if isinstance(error, SanityCheckException) else 0
         if isinstance(error, SanityCheckException) and not active_config.sanity_check_failures_increment:
             if self.debug_logging:
                 logger.debug(f"{self.log_identity} SanityCheck failure ignored for failure counting ({self._failures} failures)")

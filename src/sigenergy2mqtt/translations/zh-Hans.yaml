@@ -1344,6 +1344,7 @@ class:
       '2': 故障
       '3': 关机
       '7': 环境异常
+      '9': 休眠
   InverterSelfConsumedPower:
     attributes:
       source: 逆变器自发自用估算值 (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: 第三方PV总发电量
   SanityCheckFailuresIncrement:
     attributes:
-      comment: 若启用此功能，当一致性检查失败时，传感器读取失败次数将递增。若传感器读取失败次数超过允许的错误阈值，该传感器将被禁用，直至下次重启。
+      comment: 若启用此功能，当一致性检查失败时，传感器读取失败次数将递增。若传感器读取失败次数超过允许的错误阈值，该传感器将被禁用，直至下次重启。如果一致性检查失败过多导致传感器被禁用，请禁用此功能。
     name: 一致性检查失败增量
   SelectSensor:
     attributes:

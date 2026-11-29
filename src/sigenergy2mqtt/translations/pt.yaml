@@ -1344,6 +1344,7 @@ class:
       '2': Falha
       '3': Desligado
       '7': Anomalia Ambiental
+      '9': Repouso
   InverterSelfConsumedPower:
     attributes:
       source: Estimativa do autoconsumo do inversor (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: Produção PV de Terceiros Total
   SanityCheckFailuresIncrement:
     attributes:
-      comment: Se esta opção estiver ativada, o número de falhas de leitura do sensor será incrementado sempre que uma verificação de integridade falhar. Se as falhas de leitura do sensor ultrapassarem o limite permitido de erros, o sensor será desativado até ao próximo reinício.
+      comment: Se esta opção estiver ativada, o número de falhas de leitura do sensor será incrementado sempre que uma verificação de integridade falhar. Se as falhas de leitura do sensor ultrapassarem o limite permitido de erros, o sensor será desativado até ao próximo reinício. Desative esta opção se um número excessivo de falhas na verificação de integridade estiver a provocar a desativação de sensores.
     name: Aumento das falhas na verificação de validade
   SelectSensor:
     attributes:

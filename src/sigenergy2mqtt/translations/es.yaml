@@ -1344,6 +1344,7 @@ class:
       '2': Fallo
       '3': Apagado
       '7': Anomalía Ambiental
+      '9': Reposo
   InverterSelfConsumedPower:
     attributes:
       source: Estimación del autoconsumo del inversor (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: Producción PV de Terceros Total
   SanityCheckFailuresIncrement:
     attributes:
-      comment: Si se activa esta opción, el recuento de fallos de lectura del sensor se incrementará cuando falle una comprobación de integridad. Si los fallos de lectura del sensor superan el umbral de errores permitido, el sensor se desactivará hasta el siguiente reinicio.
+      comment: Si se activa esta opción, el recuento de fallos de lectura del sensor se incrementará cuando falle una comprobación de integridad. Si los fallos de lectura del sensor superan el umbral de errores permitido, el sensor se desactivará hasta el siguiente reinicio. Desactive esta opción si un exceso de fallos en la comprobación de integridad provoca que se desactiven sensores.
     name: Incremento de los fallos en las comprobaciones de validez
   SelectSensor:
     attributes:

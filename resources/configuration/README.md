@@ -185,9 +185,11 @@ For energy sensors, the check is applied to the delta value. Lifetime (`TOTAL_IN
 <tr><td><small>MQTT</small></td><td><small><code>sigenergy2mqtt/config/sanity_check_failures_increment/set</code></small></td></tr>
 <tr><td><small>HA</small></td><td><small><code>switch.sigenergy2mqtt_config_sanity_check_failures_increment</code></small></td></tr>
 </table>
-If true, the number of sensor read failures will be incremented when a sanity check fails. If false, the number of sensor read failures will not be incremented.
+If true (the default), the number of sensor read failures will be incremented when a sanity check fails. If false, the number of sensor read failures will not be incremented. Set it to false if excessive sanity check failures are causing sensors to be disabled.
 
 If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart.
+
+A sensor whose value fails the sanity check is marked unavailable, but sanity check failures do not cause the health status to become degraded.
 
 <a id="opt_sensor_debug_logging"></a>
 ### Sensor Debug Logging

@@ -547,6 +547,19 @@ class InverterRunningState(RunningStateSensor, HybridInverter, PVInverter):
             address=self.ADDRESS,
             protocol_version=ProtocolVersion.V1_8,
         )
+        self[DiscoveryKeys.OPTIONS] = [
+            "Standby",  # 0
+            "Normal",  # 1
+            "Fault",  # 2
+            "Power-Off",  # 3
+            "",  # 4
+            "",  # 5
+            "",  # 6
+            "Environmental Abnormality",  # 7
+            "",  # 8
+            "Dormancy",  # 9 (undocumented: reported when the battery is depleted and there is no PV, see #374)
+        ]
+        self.sanity_check.max_raw = len(cast(list[str], self[DiscoveryKeys.OPTIONS])) - 1
 
 
 class MaxActivePowerAdjustment(ReadOnlySensor, HybridInverter, PVInverter):

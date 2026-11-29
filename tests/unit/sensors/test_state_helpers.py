@@ -268,3 +268,23 @@ class TestRunningStateSensor:
             # Invalid
             mock_super.return_value = 100
             assert await sensor.get_state() == "Unknown State code: 100"
+
+
+class TestInverterRunningState:
+    @pytest.mark.asyncio
+    async def test_dormancy_state(self):
+        """Undocumented running state 9 'Dormancy' (#374)."""
+        from sigenergy2mqtt.sensors.base import SanityCheckException
+        from sigenergy2mqtt.sensors.inverter.read_only import InverterRunningState
+
+        sensor = InverterRunningState(0, 1)
+        assert sensor.sanity_check.max_raw == 9
+        assert sensor.sanity_check.is_sane(9, [])
+        with pytest.raises(SanityCheckException):
+            sensor.sanity_check.is_sane(10, [])
+
+        with patch("sigenergy2mqtt.sensors.base.ReadOnlySensor.get_state", new_callable=AsyncMock) as mock_super:
+            mock_super.return_value = 9
+            assert await sensor.get_state() == "Dormancy"
+            mock_super.return_value = 7
+            assert await sensor.get_state() == "Environmental Abnormality"

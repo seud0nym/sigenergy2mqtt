@@ -3361,10 +3361,10 @@ Default Scan Intervals are shown in seconds, but may be overridden via configura
 <tr><td>Home&nbsp;Assistant&nbsp;State&nbsp;Topic</td><td>homeassistant/sensor/sigen_0_001_inverter/sigen_0_inverter_1_running_state/state</td></tr>
 <tr><td>Simplified&nbsp;State&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_inverter_1_running_state/state</td></tr>
 <tr><td>Source</td><td>Modbus Register 30578</td></tr>
-<tr><td>Options<br><br>(Number == Raw value)</td><td><ol start='0'><li value='0'>Standby</li><li value='1'>Normal</li><li value='2'>Fault</li><li value='3'>Power-Off</li><li value='7'>Environmental Abnormality</li></ol></td></tr>
+<tr><td>Options<br><br>(Number == Raw value)</td><td><ol start='0'><li value='0'>Standby</li><li value='1'>Normal</li><li value='2'>Fault</li><li value='3'>Power-Off</li><li value='7'>Environmental Abnormality</li><li value='9'>Dormancy</li></ol></td></tr>
 <tr><td>Applicable To</td><td> Hybrid Inverter and PV Inverter </td></tr>
 <tr><td>Since&nbsp;Protocol&nbsp;Version</td><td>1.8</td></tr>
-<tr><td>Sanity&nbsp;Check</td><td>The value must be between 0  and 7  (0 ≦ raw value ≦ 7)</td></tr>
+<tr><td>Sanity&nbsp;Check</td><td>The value must be between 0  and 9  (0 ≦ raw value ≦ 9)</td></tr>
 </table>
 <h5><a id='sigen_0_inverter_1_self_consumed_power'>Self-Consumed Power</a></h5>
 <table>

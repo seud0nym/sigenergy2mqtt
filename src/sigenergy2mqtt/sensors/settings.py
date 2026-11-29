@@ -369,6 +369,6 @@ class SanityCheckFailuresIncrement(SettingsSensor, SwitchSensorMixin):
     def get_attributes(self) -> dict[str, float | int | str]:
         attributes = super().get_attributes()
         attributes["comment"] = (
-            "If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart."
+            "If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Disable this if excessive sanity check failures are causing sensors to be disabled."
         )
         return attributes

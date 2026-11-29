@@ -73,8 +73,7 @@ class TestSanityCheckIntegration:
 
     @pytest.mark.asyncio
     async def test_sensor_publish_sanity_failure_increment(self, mock_mqtt_client, mock_modbus_client):
-        # active_config.sanity_check_failures_increment = True by default
-        active_config.sanity_check_failures_increment = True
+        active_config.sanity_check_failures_increment = True  # the default
 
         sensor = NumericSensor(
             availability_control_sensor=None,

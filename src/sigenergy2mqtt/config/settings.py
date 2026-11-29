@@ -169,7 +169,7 @@ class Settings(BaseSettings):
     repeated_state_publish_interval: int = Field(60, alias="repeated-state-publish-interval")
     monitor_topic_updates: bool = Field(True, alias="monitor-topic-updates")
     sanity_check_default_kw: float = Field(500.0, alias="sanity-check-default-kw", ge=0)
-    sanity_check_failures_increment: bool = Field(False, alias="sanity-check-failures-increment")
+    sanity_check_failures_increment: bool = Field(True, alias="sanity-check-failures-increment")
     ems_mode_check: bool = Field(True, alias="ems-mode-check")
     metrics_enabled: bool = Field(False, alias="publish-metrics")
     runtime_config_enabled: bool = Field(False, alias="publish-runtime-config")

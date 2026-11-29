@@ -1344,6 +1344,7 @@ class:
       '2': 故障
       '3': 電源オフ
       '7': 環境異常
+      '9': 休眠
   InverterSelfConsumedPower:
     attributes:
       source: インバーターの自家消費推定値 (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: サードパーティPV合計発電量
   SanityCheckFailuresIncrement:
     attributes:
-      comment: この機能を有効にすると、サニティチェックに失敗した際にセンサー読み取り失敗の回数が加算されます。センサー読み取り失敗の回数が許容エラー閾値を超えた場合、そのセンサーは次回の再起動まで無効化されます。
+      comment: この機能を有効にすると、サニティチェックに失敗した際にセンサー読み取り失敗の回数が加算されます。センサー読み取り失敗の回数が許容エラー閾値を超えた場合、そのセンサーは次回の再起動まで無効化されます。サニティチェックの失敗が多すぎてセンサーが無効化される場合は、この機能を無効にしてください。
     name: サニティチェックの失敗件数の増加
   SelectSensor:
     attributes:

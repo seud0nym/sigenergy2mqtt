@@ -1344,6 +1344,7 @@ class:
       '2': Défaut
       '3': Hors Tension
       '7': Anomalie Environnementale
+      '9': Dormance
   InverterSelfConsumedPower:
     attributes:
       source: Estimation de l'autoconsommation de l'onduleur (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: Production PV Tierce Totale
   SanityCheckFailuresIncrement:
     attributes:
-      comment: Si cette option est activée, le nombre d'échecs de lecture du capteur sera incrémenté lorsqu'un contrôle de cohérence échoue. Si le nombre d'échecs de lecture du capteur dépasse le seuil d'erreurs autorisé, le capteur sera désactivé jusqu'au prochain redémarrage.
+      comment: Si cette option est activée, le nombre d'échecs de lecture du capteur sera incrémenté lorsqu'un contrôle de cohérence échoue. Si le nombre d'échecs de lecture du capteur dépasse le seuil d'erreurs autorisé, le capteur sera désactivé jusqu'au prochain redémarrage. Désactivez cette option si un nombre excessif d'échecs du contrôle de cohérence entraîne la désactivation de capteurs.
     name: Incrément des échecs aux contrôles de cohérence
   SelectSensor:
     attributes:

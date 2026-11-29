@@ -1344,6 +1344,7 @@ class:
       '2': Fault
       '3': Power-Off
       '7': Environmental Abnormality
+      '9': Dormancy
   InverterSelfConsumedPower:
     attributes:
       source: Estimate of inverter self-consumption (ActivePower − ChargeDischargePower − ∑[PVStringPower])
@@ -2179,7 +2180,7 @@ class:
     name: Total Third-Party PV Production
   SanityCheckFailuresIncrement:
     attributes:
-      comment: If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart.
+      comment: If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Disable this if excessive sanity check failures are causing sensors to be disabled.
     name: Sanity Check Failures Increment
   SelectSensor:
     attributes:
