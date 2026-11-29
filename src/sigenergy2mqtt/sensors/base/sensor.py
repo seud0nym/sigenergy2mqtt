@@ -333,6 +333,9 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         """Record an unsuccessful read that did not raise an exception."""
         self._read_failed = True
         self._read_error = True
+        # Not a sanity check failure (e.g. a timeout), so the sensor is no longer
+        # failing only because of its sanity check
+        self._sanity_check_failures = 0
 
     def is_read_current(self, max_age: float) -> bool:
         """Return whether the latest state comes from a healthy, recent read.
@@ -475,7 +478,7 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         """Whether the latest state acquisition(s) were rejected by the sanity check.
 
         True from the first sanity check failure until a valid state is acquired
-        (or another kind of failure occurs), including after publishing has been
+        (or another kind of failure, such as a timeout, occurs), including after publishing has been
         disabled because of repeated sanity check failures. A value rejected by the
         sanity check says nothing about the health of the service, so the monitor
         does not treat the sensor's topic as overdue while this is True.

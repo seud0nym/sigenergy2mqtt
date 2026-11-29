@@ -138,3 +138,13 @@ async def test_sanity_check_failure_count_resets_on_valid_state():
     assert sensor._sanity_check_failures == 0
     assert sensor._failures == 0
     assert sensor.sanity_check_failing is False
+
+
+def test_failed_read_without_exception_clears_sanity_check_failing():
+    """A timeout after a sanity check failure must not keep the topic hidden from health checks."""
+    sensor = _sensor()
+    sensor._sanity_check_failures = 3
+    assert sensor.sanity_check_failing is True
+
+    sensor.mark_read_failed()
+    assert sensor.sanity_check_failing is False

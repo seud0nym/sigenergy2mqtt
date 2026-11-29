@@ -221,8 +221,8 @@ class MonitorService(Device):
         """Return whether an overdue *topic* should count against the service health.
 
         A topic is not relevant if its sensor is not monitorable, or if its sensor
-        (or, for a derived sensor, any of its source sensors) is failing its sanity
-        check. A value rejected by the sanity check is a problem with the value the
+        (or, for a derived sensor, any sensor in its chain of source sensors) is
+        failing its sanity check. A value rejected by the sanity check is a problem with the value the
         device reported, not with the health of the service, and a restart cannot fix
         it. The sensor itself is marked unavailable, and (when
         ``sanity_check_failures_increment`` is enabled) is disabled once its
@@ -231,10 +231,19 @@ class MonitorService(Device):
         sensor = self._topic_sensors.get(topic)
         if sensor is None:
             return True
-        if not sensor.monitorable or sensor.sanity_check_failing:
+        if not sensor.monitorable:
             return False
-        if isinstance(sensor, DerivedSensor) and any(src.sanity_check_failing for src in sensor.bound_source_sensors):
-            return False
+        pending: list[Sensor] = [sensor]
+        seen: set[int] = set()
+        while pending:
+            current = pending.pop()
+            if id(current) in seen:
+                continue
+            seen.add(id(current))
+            if current.sanity_check_failing:
+                return False
+            if isinstance(current, DerivedSensor):
+                pending.extend(current.bound_source_sensors)
         return True
 
     async def _collect_dashboard_states(self) -> dict[str, Any]:

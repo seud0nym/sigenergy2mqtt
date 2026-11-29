@@ -242,6 +242,29 @@ async def test_topic_health_ignores_derived_sensor_whose_source_fails_sanity_che
     source._sanity_check_failures = 0
     assert await svc._check_topic_health() == 1
 
+
+@pytest.mark.asyncio
+async def test_topic_health_ignores_derived_sensor_whose_indirect_source_fails_sanity_check(monkeypatch):
+    """e.g. TotalDailyPVEnergy -> TotalLifetimePVEnergy -> PlantPVTotalGeneration."""
+    from sigenergy2mqtt.sensors.base import DerivedSensor
+
+    monkeypatch.setattr(active_config, "repeated_state_publish_interval", 0)
+    svc = MonitorService([])
+    svc._started = 0
+    topic = "topic/daily"
+    register = DummyReadable(name="register", scan_interval=5, state_topic="topic/register")
+    lifetime = MagicMock(spec=DerivedSensor, monitorable=True, sanity_check_failing=False, bound_source_sensors=[register])
+    daily = MagicMock(spec=DerivedSensor, monitorable=True, sanity_check_failing=False, bound_source_sensors=[lifetime])
+    lifetime.bound_source_sensors.append(daily)  # a cycle must not loop forever
+    svc._topics[topic] = MonitoredSensor("Dev", "Daily", "Daily", 5, "", last_seen=time.time() - 20)
+    svc._topic_sensors[topic] = daily
+
+    register._sanity_check_failures = 1
+    assert await svc._check_topic_health() == 0
+
+    register._sanity_check_failures = 0
+    assert await svc._check_topic_health() == 1
+
 @pytest.mark.asyncio
 async def test_monitor_service_logs_degraded_only_on_transition(caplog: pytest.LogCaptureFixture):
     svc = MonitorService([])
