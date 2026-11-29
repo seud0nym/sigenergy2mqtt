@@ -8117,7 +8117,7 @@ InfluxDB and PVOutput settings are only published when those options are enabled
 <tr><td>Home&nbsp;Assistant&nbsp;State&nbsp;Topic</td><td>sigenergy2mqtt/config/sanity_check_failures_increment/state</td></tr>
 <tr><td>Simplified&nbsp;State&nbsp;Topic</td><td>sigenergy2mqtt/config/sanity_check_failures_increment/state</td></tr>
 </td></tr>
-<tr><td>Comment</td><td>If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart.</td></tr>
+<tr><td>Comment</td><td>If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Disable this if excessive sanity check failures are causing sensors to be disabled.</td></tr>
 <tr><td>Sanity&nbsp;Check</td><td>The value must be between 0  and 1  (0 ≦ raw value ≦ 1)</td></tr>
 </table>
 
@@ -8221,7 +8221,7 @@ InfluxDB and PVOutput settings are only published when those options are enabled
 <table>
 <tr><td>Home&nbsp;Assistant&nbsp;Update&nbsp;Topic</td><td>sigenergy2mqtt/config/sanity_check_failures_increment/set</td></tr>
 <tr><td>Simplified&nbsp;Update&nbsp;Topic</td><td>sigenergy2mqtt/config/sanity_check_failures_increment/set</td></tr>
-<tr><td>Comment</td><td>If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart.</td></tr>
+<tr><td>Comment</td><td>If enabled, the number of sensor read failures will be incremented when a sanity check fails. If sensor read failures pass the allowed threshold for errors, the sensor will be disabled until the next restart. Disable this if excessive sanity check failures are causing sensors to be disabled.</td></tr>
 </table>
 
 ## Service Health
