@@ -9,7 +9,7 @@
 
 ### Changed
 
-- Updated pycryptodome from 4.5.0 to 4.6.0
+- Updated pycryptodome from 4.5.0 to 4.7.0
 - `sanity-check-failures-increment` now defaults to `true`, so sensors that repeatedly fail their sanity check are disabled once they reach their `max-failures` threshold. Set it to `false` if excessive sanity check failures are causing sensors to be disabled (#374)
 
 ### Fixed
