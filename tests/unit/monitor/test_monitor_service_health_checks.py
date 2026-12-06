@@ -96,8 +96,8 @@ def test_check_mqtt_no_ack_no_msg(monkeypatch, caplog):
     assert result[0] is False
 
 
-def test_check_mqtt_legacy_fallback_when_attribute_absent(monkeypatch, caplog):
-    """When oldest_pending_publish_at attribute is absent entirely, fall back to last_publish_at comparison."""
+def test_check_mqtt_ignores_timestamps_without_pending_publish_state(monkeypatch, caplog):
+    """Old publish/ACK timestamps do not prove that a QoS publish is still pending."""
     class LegacyHealthMock:
         connected = True
         disconnect_count = 0
@@ -110,8 +110,8 @@ def test_check_mqtt_legacy_fallback_when_attribute_absent(monkeypatch, caplog):
     svc = MonitorService([])
     result = svc._check_mqtt(FakeMqttClient())
 
-    assert "connected but no publish acknowledgement received" in caplog.text
-    assert result[0] is False
+    assert "connected but no publish acknowledgement received" not in caplog.text
+    assert result[0] is True
 
 
 

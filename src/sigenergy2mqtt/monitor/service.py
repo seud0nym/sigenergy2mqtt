@@ -127,12 +127,10 @@ class MonitorService(Device):
         for cid, health in mqtt_snapshot.items():
             is_monitor = bool(cid.encode("utf-8") == mqtt_client._client_id)
             max = 2 * self._health_publish_interval if is_monitor else self._health_publish_interval
-            if hasattr(health, "oldest_pending_publish_at"):
-                oldest_pending = health.oldest_pending_publish_at
-            else:
-                last_pub = getattr(health, "last_publish_at", None)
-                last_ack = getattr(health, "last_publish_ack_at", None)
-                oldest_pending = last_pub if (last_pub and last_ack and last_ack < last_pub) else None
+            # Timestamps alone cannot tell whether a QoS 1/2 publish is still
+            # awaiting its ACK (callbacks can arrive before publish() returns).
+            # Only the registry's per-message pending state is authoritative.
+            oldest_pending = getattr(health, "oldest_pending_publish_at", None)
             if not health.connected:
                 _warn(f"{self.log_identity} MQTT Client ID {cid} disconnected ({health.disconnect_count}x total)", _first_outage(("mqtt://",)))
             elif is_monitor and (self._started + self._health_publish_interval) > now:
