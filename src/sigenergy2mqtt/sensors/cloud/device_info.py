@@ -33,7 +33,7 @@ _UNIT_CLASSES = {
 }
 
 _NORMALIZED_UNITS = {"kVar": "kvar", "℃": "°C", "℉": "°F"}
-_DATE_TIME_FORMAT = re.compile(r"(?:yyyy|yy|mm|dd|hh|ss|date|time)", re.IGNORECASE)
+_DATE_FORMAT = re.compile(r"(?:yyyy|yy)", re.IGNORECASE)
 _CLOCK_VALUE = re.compile(r"^\d{1,2}:\d{2}(?::\d{2})?$")
 
 
@@ -80,7 +80,8 @@ class DeviceInfoSensor(CloudSensor):
         object_id, unique_id = _identity(plant_index, station_id, suffix)
         # Some cloud parameters return a date/time format in paramValueUnit.
         # That describes the text value; it is not a numeric unit for HA.
-        self._textual_unit = bool(unit and (_DATE_TIME_FORMAT.search(unit) or _CLOCK_VALUE.fullmatch(unit)))
+        self._clock_unit = bool(unit and _CLOCK_VALUE.fullmatch(unit))
+        self._textual_unit = self._clock_unit or bool(unit and _DATE_FORMAT.search(unit))
         self._param_value_unit = unit
         normalized_unit = None if self._textual_unit else (_NORMALIZED_UNITS.get(unit, unit) or None)
         device_class = None if self._textual_unit else _UNIT_CLASSES.get(unit)
@@ -125,7 +126,9 @@ class DeviceInfoSensor(CloudSensor):
                 if self._textual_unit:
                     if value is None:
                         return None
-                    return f"{value} {entry.get('paramValueUnit') or self._param_value_unit}".strip()
+                    if self._clock_unit:
+                        return f"{value} {entry.get('paramValueUnit') or self._param_value_unit}".strip()
+                    return str(value)
                 if self.unit is not None:
                     if not isinstance(value, (int, float, str)):
                         return None
