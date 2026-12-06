@@ -989,6 +989,33 @@ def test_publish_discovery_clean(device):
     assert mqtt_client.publish.call_count >= 1
 
 
+def test_clean_discovery_visits_children_before_parent_attribute_cleanup(device):
+    child = Device("Child", 0, "uid_child_clean", "mf", "model", ProtocolVersion.V1_8)
+    device.children.append(child)
+    mqtt_client = MagicMock()
+    child.publish_discovery = MagicMock()
+    device.publish_attributes = MagicMock(side_effect=RuntimeError("attribute cleanup failed"))
+
+    with pytest.raises(RuntimeError, match="attribute cleanup failed"):
+        device.publish_discovery(mqtt_client, clean=True)
+
+    child.publish_discovery.assert_called_once_with(mqtt_client, clean=True)
+
+
+@pytest.mark.asyncio
+async def test_clean_discovery_async_visits_children_before_parent_attribute_cleanup(device):
+    child = Device("Child", 0, "uid_child_clean_async", "mf", "model", ProtocolVersion.V1_8)
+    device.children.append(child)
+    mqtt_client = MagicMock()
+    child.publish_discovery_async = AsyncMock()
+    device.publish_attributes = MagicMock(side_effect=RuntimeError("attribute cleanup failed"))
+
+    with pytest.raises(RuntimeError, match="attribute cleanup failed"):
+        await device.publish_discovery_async(mqtt_client, clean=True)
+
+    child.publish_discovery_async.assert_awaited_once_with(mqtt_client, clean=True)
+
+
 # ===========================================================================
 # publish_discovery with components
 # ===========================================================================

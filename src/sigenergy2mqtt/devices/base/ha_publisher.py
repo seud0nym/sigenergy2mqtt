@@ -260,9 +260,17 @@ class HaPublisherMixin(abc.ABC):
                 dump.write_text(discovery_json)
                 logger.debug(f"{self.log_identity} discovery JSON dumped to {dump.resolve()}")
             info = self._publish_discovery_json(mqtt_client, topic, discovery_json)
-        self.publish_attributes(mqtt_client, clean, propagate=False)  # Don't propagate to children because it will happen automatically when child discovery is published
-        for device in self.children:
-            device.publish_discovery(mqtt_client, clean=clean)
+        # During explicit cleanup, clear descendants before parent attribute
+        # cleanup can fail while waiting for a queued MQTT publish. Routine
+        # rediscovery keeps the parent-first order and clears availability only
+        # for devices that actually need it.
+        if clean:
+            for device in self.children:
+                device.publish_discovery(mqtt_client, clean=True)
+        self.publish_attributes(mqtt_client, clean, propagate=False)  # Child attributes are handled by child discovery.
+        if not clean:
+            for device in self.children:
+                device.publish_discovery(mqtt_client, clean=False)
         return info
 
     async def publish_discovery_async(self, mqtt_client: mqtt.Client, clean: bool = False) -> mqtt.MQTTMessageInfo | None:
@@ -280,9 +288,13 @@ class HaPublisherMixin(abc.ABC):
                 await asyncio.to_thread(dump.write_text, discovery_json)
                 logger.debug(f"{self.log_identity} discovery JSON dumped to {dump.resolve()}")
             info = self._publish_discovery_json(mqtt_client, topic, discovery_json)
+        if clean:
+            for device in self.children:
+                await device.publish_discovery_async(mqtt_client, clean=True)
         self.publish_attributes(mqtt_client, clean, propagate=False)
-        for device in self.children:
-            await device.publish_discovery_async(mqtt_client, clean=clean)
+        if not clean:
+            for device in self.children:
+                await device.publish_discovery_async(mqtt_client, clean=False)
         return info
 
     async def republish_discovery(self, mqtt_client: mqtt.Client) -> None:
