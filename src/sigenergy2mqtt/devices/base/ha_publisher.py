@@ -139,7 +139,14 @@ class HaPublisherMixin(abc.ABC):
             for device in self.children:
                 device.publish_attributes(mqtt_client, clean=clean, propagate=propagate)
 
-    def publish_availability(self, mqtt_client: mqtt.Client, ha_state: bytes | str, qos: int = 2) -> None:
+    def publish_availability(
+        self,
+        mqtt_client: mqtt.Client,
+        ha_state: bytes | str,
+        qos: int = 2,
+        *,
+        propagate: bool = True,
+    ) -> None:
         """Publish this device's availability status to its HA availability topic.
 
         Publishes to "{discovery_prefix}/device/{unique_id}/availability" with
@@ -150,6 +157,7 @@ class HaPublisherMixin(abc.ABC):
             ha_state:    The availability state string (e.g. "online", "offline",
                          or None to clear the retained message).
             qos:         MQTT QoS level. Defaults to 2.
+            propagate:   If True, also publish availability for child devices.
         """
         topic = f"{active_config.home_assistant.discovery_prefix}/device/{self.unique_id}/availability"
         if logger.isEnabledFor(logging.DEBUG):
@@ -158,14 +166,17 @@ class HaPublisherMixin(abc.ABC):
             else:
                 logger.debug(f"{self.log_identity} publishing {ha_state} availability ({topic=})")
         mqtt_client.publish(topic, ha_state, qos, True)
-        for device in self.children:
-            device.publish_availability(mqtt_client, ha_state)
+        if propagate:
+            for device in self.children:
+                device.publish_availability(mqtt_client, ha_state, qos=qos)
 
     def _discovery_topic(self) -> str:
         return f"{active_config.home_assistant.discovery_prefix}/device/{self.unique_id}/config"
 
     def _publish_clean_discovery(self, mqtt_client: mqtt.Client, topic: str) -> mqtt.MQTTMessageInfo:
-        self.publish_availability(mqtt_client, b"", qos=1)  # Availability is always retained
+        # A device's discovery cleanup must not clear availability for children
+        # that still have fresh telemetry and their own retained discovery.
+        self.publish_availability(mqtt_client, b"", qos=1, propagate=False)
         logger.debug(f"{self.log_identity} cleaning discovery ({topic=})")
         return mqtt_client.publish(topic, b"", qos=1, retain=True)  # Clear retained messages
 
@@ -196,7 +207,7 @@ class HaPublisherMixin(abc.ABC):
     def _publish_discovery_json(self, mqtt_client: mqtt.Client, topic: str, discovery_json: str | None) -> mqtt.MQTTMessageInfo:
         if discovery_json is None:
             logger.debug(f"{self.log_identity} publishing empty availability because no components found ({topic=})")
-            self.publish_availability(mqtt_client, b"", qos=1)
+            self.publish_availability(mqtt_client, b"", qos=1, propagate=False)
             logger.debug(f"{self.log_identity} publishing empty discovery because no components found ({topic=})")
             return mqtt_client.publish(topic, b"", qos=1, retain=True)  # Clear retained messages
         logger.debug(f"{self.log_identity} publishing discovery ({topic=})")

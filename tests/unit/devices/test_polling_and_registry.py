@@ -955,7 +955,17 @@ def test_publish_availability_propagates_to_children(device):
     child.publish_availability = MagicMock()
 
     device.publish_availability(mqtt_client, "online")
-    child.publish_availability.assert_called_once_with(mqtt_client, "online")
+    child.publish_availability.assert_called_once_with(mqtt_client, "online", qos=2)
+
+
+def test_publish_availability_can_clear_parent_without_clearing_children(device):
+    child = Device("Child", 0, "uid_child_avail", "mf", "model", ProtocolVersion.V1_8)
+    device.children.append(child)
+    mqtt_client = MagicMock()
+
+    device.publish_availability(mqtt_client, b"", qos=1, propagate=False)
+
+    mqtt_client.publish.assert_called_once()
 
 
 # ===========================================================================
