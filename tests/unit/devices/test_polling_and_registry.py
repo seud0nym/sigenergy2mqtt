@@ -989,31 +989,59 @@ def test_publish_discovery_clean(device):
     assert mqtt_client.publish.call_count >= 1
 
 
-def test_clean_discovery_visits_children_before_parent_attribute_cleanup(device):
+def test_clean_discovery_clears_children_before_parent_attribute_cleanup(device):
     child = Device("Child", 0, "uid_child_clean", "mf", "model", ProtocolVersion.V1_8)
     device.children.append(child)
     mqtt_client = MagicMock()
-    child.publish_discovery = MagicMock()
     device.publish_attributes = MagicMock(side_effect=RuntimeError("attribute cleanup failed"))
 
     with pytest.raises(RuntimeError, match="attribute cleanup failed"):
         device.publish_discovery(mqtt_client, clean=True)
 
-    child.publish_discovery.assert_called_once_with(mqtt_client, clean=True)
+    assert any(
+        call.args[0].endswith("/device/uid_child_clean/availability") and call.args[1] == b""
+        for call in mqtt_client.publish.call_args_list
+    )
 
 
 @pytest.mark.asyncio
-async def test_clean_discovery_async_visits_children_before_parent_attribute_cleanup(device):
+async def test_clean_discovery_async_clears_children_before_parent_attribute_cleanup(device):
     child = Device("Child", 0, "uid_child_clean_async", "mf", "model", ProtocolVersion.V1_8)
     device.children.append(child)
     mqtt_client = MagicMock()
-    child.publish_discovery_async = AsyncMock()
     device.publish_attributes = MagicMock(side_effect=RuntimeError("attribute cleanup failed"))
 
     with pytest.raises(RuntimeError, match="attribute cleanup failed"):
         await device.publish_discovery_async(mqtt_client, clean=True)
 
-    child.publish_discovery_async.assert_awaited_once_with(mqtt_client, clean=True)
+    assert any(
+        call.args[0].endswith("/device/uid_child_clean_async/availability") and call.args[1] == b""
+        for call in mqtt_client.publish.call_args_list
+    )
+
+
+@pytest.mark.parametrize("async_cleanup", [False, True])
+@pytest.mark.asyncio
+async def test_clean_discovery_clears_siblings_before_child_attribute_failure(device, async_cleanup):
+    first = Device("First", 0, "uid_child_first", "mf", "model", ProtocolVersion.V1_8)
+    second = Device("Second", 0, "uid_child_second", "mf", "model", ProtocolVersion.V1_8)
+    device.children.extend((first, second))
+    mqtt_client = MagicMock()
+    first.publish_attributes = MagicMock(side_effect=RuntimeError("child attribute cleanup failed"))
+
+    with pytest.raises(RuntimeError, match="child attribute cleanup failed"):
+        if async_cleanup:
+            await device.publish_discovery_async(mqtt_client, clean=True)
+        else:
+            device.publish_discovery(mqtt_client, clean=True)
+
+    cleared_topics = {
+        call.args[0]
+        for call in mqtt_client.publish.call_args_list
+        if call.args[1] == b""
+    }
+    assert any(topic.endswith("/device/uid_child_first/availability") for topic in cleared_topics)
+    assert any(topic.endswith("/device/uid_child_second/availability") for topic in cleared_topics)
 
 
 # ===========================================================================
