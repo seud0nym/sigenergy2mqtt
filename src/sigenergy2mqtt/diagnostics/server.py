@@ -188,8 +188,8 @@ class DiagnosticsServer:
             {
                 "status": status,
                 "timestamp": snapshot.get("timestamp"),
-                "mqtt_connected": monitor.get("mqtt_connected"),
-                "modbus_connected": monitor.get("modbus_connected"),
+                "mqtt_connected": monitor.get("MQTT Connected"),
+                "modbus_connected": monitor.get("Modbus Connected"),
             },
             status=code,
         )
