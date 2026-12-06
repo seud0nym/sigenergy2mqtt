@@ -15,6 +15,7 @@
 ### Fixed
 
 - Sensors failing their sanity check no longer cause the health status to become degraded (#374)
+- The /health endpoint always returned mqtt_connected and modbus_connected as null instead of actual state (#378)
 
 ---
 

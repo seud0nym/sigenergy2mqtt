@@ -22,13 +22,14 @@ async def test_handle_health_healthy(server: DiagnosticsServer) -> None:
     request = make_mocked_request("GET", "/health")
 
     with patch("sigenergy2mqtt.diagnostics.server.diagnostics_registry.snapshot", new_callable=AsyncMock) as mock_snapshot:
-        mock_snapshot.return_value = {"timestamp": 12345, "monitor": {"status": "healthy", "mqtt_connected": True, "modbus_connected": True}}
+        mock_snapshot.return_value = {"timestamp": 12345, "monitor": {"status": "healthy", "MQTT Connected": True, "Modbus Connected": True}}
         response = await server._handle_health(request)
 
         assert response.status == 200
         body = json.loads(response.body)
         assert body["status"] == "healthy"
         assert body["mqtt_connected"] is True
+        assert body["modbus_connected"] is True
 
 
 @pytest.mark.asyncio
@@ -56,12 +57,14 @@ async def test_handle_health_unhealthy(server: DiagnosticsServer) -> None:
     request = make_mocked_request("GET", "/health")
 
     with patch("sigenergy2mqtt.diagnostics.server.diagnostics_registry.snapshot", new_callable=AsyncMock) as mock_snapshot:
-        mock_snapshot.return_value = {"timestamp": 12345, "monitor": {"status": "unhealthy", "mqtt_connected": False, "modbus_connected": True}}
+        mock_snapshot.return_value = {"timestamp": 12345, "monitor": {"status": "unhealthy", "MQTT Connected": False, "Modbus Connected": True}}
         response = await server._handle_health(request)
 
         assert response.status == 503
         body = json.loads(response.body)
         assert body["status"] == "unhealthy"
+        assert body["mqtt_connected"] is False
+        assert body["modbus_connected"] is True
 
 
 @pytest.mark.asyncio
