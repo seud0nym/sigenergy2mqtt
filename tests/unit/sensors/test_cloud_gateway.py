@@ -93,6 +93,32 @@ def test_device_temperature_sensor_supports_celsius_and_fahrenheit_units(api_uni
     assert sensor[DiscoveryKeys.DEVICE_CLASS] == DeviceClass.TEMPERATURE
 
 
+@pytest.mark.asyncio
+async def test_device_info_date_time_is_text_without_numeric_metadata() -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "INV-1",
+        "Inverter Start Time",
+        "14:35:12",
+        DeviceInfoSnapshot(3, "INV-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Inverter Start Time",
+            "paramValueText": "2026-12-07",
+            "paramValueUnit": "14:35:12",
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) == "2026-12-07 14:35:12"
+    assert sensor[DiscoveryKeys.UNIT_OF_MEASUREMENT] is None
+    assert sensor[DiscoveryKeys.DEVICE_CLASS] is None
+    assert sensor[DiscoveryKeys.STATE_CLASS] is None
+
+
 def test_rated_battery_capacity_uses_energy_class_without_state_class() -> None:
     sensor = DeviceInfoSensor(
         0,
