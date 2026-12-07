@@ -6,6 +6,7 @@
 ### Added
 
 - Added the undocumented Inverter Running State 9 (Dormancy), reported when the battery is depleted and there is no PV (#374)
+- Added Start Charging and Stop Charging buttons to the Sigenergy Cloud DC Charger device. They send the same mySigen cloud command as the app's Start/Stop button, as an alternative to the Modbus DC Charger Stop/Start buttons, which with some vehicles end the session so that charging cannot be restarted without replugging (#384)
 
 ### Changed
 

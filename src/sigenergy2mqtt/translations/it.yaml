@@ -543,6 +543,12 @@ class:
     name: Modalità di ricarica
   DcChargerChargingPower:
     name: Potenza di ricarica
+  DcChargerCloudStartStop:
+    attributes:
+      comment: 'Valori validi: start, stop. Inviato tramite il cloud mySigen, come il pulsante Avvia/Ferma dell''app.'
+    name: Ricarica
+    name_off: Arresta ricarica
+    name_on: Avvia ricarica
   DcChargerLifetimeChargedEnergy:
     name: Energia caricata nel corso della vita utile
   DcChargerMonthlyChargedEnergy:

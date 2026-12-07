@@ -27,6 +27,7 @@ from sigenergy2mqtt.config import active_config
 from sigenergy2mqtt.sensors.base import (
     CloudReadWriteSensor,
     CloudSensor,
+    CloudWriteOnlySensor,
     DiscoveryKeys,
     NumericSensorMixin,
     SelectSensorMixin,
@@ -381,6 +382,52 @@ class DcChargerV2xDischargeCutoffSoc(_DcChargeModeValue):
             device_class=DeviceClass.BATTERY,
             icon="mdi:car-battery",
         )
+
+
+# --- Start/stop charging (device/dcevse/charge/start) -------------------------------
+
+
+class DcChargerCloudStartStop(CloudWriteOnlySensor):
+    """"Start Charging" and "Stop Charging" buttons sent through the mySigen cloud.
+
+    These are the commands of the app's Start/Stop button. They are an alternative
+    to the Modbus DC Charger Stop/Start buttons, which with some vehicles end the
+    charging session so that it cannot be resumed without replugging the cable
+    (https://github.com/seud0nym/sigenergy2mqtt/issues/384).
+    """
+
+    def __init__(self, plant_index: int, station_id: str, sn: str, index: int) -> None:
+        object_id, unique_id = dc_charger_identity(plant_index, station_id, sn, index, "charging")
+        super().__init__(
+            name="Charging",
+            object_id=object_id,
+            unique_id=unique_id,
+            unit=None,
+            device_class=None,
+            state_class=None,
+            icon=None,
+            gain=None,
+            precision=None,
+            protocol_version=ProtocolVersion.N_A,
+            name_off="Stop Charging",
+            name_on="Start Charging",
+            icon_off="mdi:stop",
+            icon_on="mdi:play",
+            payload_off="stop",
+            payload_on="start",
+            value_off=1,  # the values match the API's enable parameter (0 starts, 1 stops)
+            value_on=0,
+        )
+        self._sn = sn
+
+    def get_attributes(self) -> dict[str, float | int | str]:
+        attributes = super().get_attributes()
+        attributes["comment"] = "Valid values: start, stop. Sent through the mySigen cloud, as the app's Start/Stop button is."
+        return attributes
+
+    async def _write_cloud_value(self, port: CloudControlPort, value: float | str) -> bool:
+        await port.set_dc_charge_enabled(int(value) == self._values["on"], dc_sn=self._sn)
+        return True
 
 
 # --- Read-only charger values -------------------------------------------------------

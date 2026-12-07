@@ -543,6 +543,12 @@ class:
     name: Lademodus
   DcChargerChargingPower:
     name: Ladeleistung
+  DcChargerCloudStartStop:
+    attributes:
+      comment: 'Gültige Werte: start, stop. Wird über die mySigen-Cloud gesendet, wie die Start/Stopp-Schaltfläche der App.'
+    name: Laden
+    name_off: Laden stoppen
+    name_on: Laden starten
   DcChargerLifetimeChargedEnergy:
     name: Gesamte geladene Energie
   DcChargerMonthlyChargedEnergy:

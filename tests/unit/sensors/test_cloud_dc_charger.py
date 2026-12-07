@@ -1,11 +1,11 @@
 """Cloud DC charger sensors, device wiring and discovery."""
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from sigenergy2mqtt.cloud.exceptions import CloudControlUnavailableError
+from sigenergy2mqtt.cloud.exceptions import CloudControlRejectedError, CloudControlUnavailableError
 from sigenergy2mqtt.devices.cloud import (
     CloudControl,
     CloudDcCharger,
@@ -19,6 +19,7 @@ from sigenergy2mqtt.sensors.cloud.dc_charger import (
     DcChargerBatteryBoost,
     DcChargerBatteryBoostCutoffSoc,
     DcChargerChargingMode,
+    DcChargerCloudStartStop,
     DcChargerLifetimeChargedEnergy,
     DcChargerMonthlyChargedEnergy,
     DcChargerOcppLinkStatus,
@@ -62,6 +63,7 @@ def _port() -> SimpleNamespace:
     return SimpleNamespace(
         dc_charge_mode=AsyncMock(return_value=dict(CHARGE_MODE)),
         set_dc_charge_mode=AsyncMock(return_value={"code": 0}),
+        set_dc_charge_enabled=AsyncMock(return_value={"code": 0}),
         energy_profile_setting=AsyncMock(return_value=_profile(2, 1)),
         set_surplus_pv_priority=AsyncMock(return_value={"code": 0}),
         dc_status=AsyncMock(return_value=0),
@@ -262,6 +264,7 @@ def test_device_sensors_depend_on_discovered_capabilities() -> None:
     assert minimal.get_sensor(DcChargerChargingMode) is None
     assert minimal.get_sensor(DcChargerBatteryBoost) is None
     assert minimal.get_sensor(DcChargerStatusCode) is not None
+    assert minimal.get_sensor(DcChargerCloudStartStop) is not None
 
 
 def test_multiple_chargers_get_numbered_names() -> None:
@@ -476,3 +479,56 @@ def test_site_pv_surplus_priority_is_on_the_cloud_device_not_the_chargers() -> N
 def test_site_pv_surplus_priority_needs_a_dc_charger_and_another_device(devices) -> None:
     device = CloudControl(0, FakeCloudControlPort(), CloudDiscovery(device_list=[], surplus_pv_devices=devices))
     assert device.get_sensor(SitePvSurplusPriority) is None
+
+
+# --- Cloud Start/Stop buttons (issue #384) ------------------------------------------
+
+
+def _start_stop(index: int = 0) -> DcChargerCloudStartStop:
+    sensor = DcChargerCloudStartStop(0, STATION, SN, index)
+    sensor.configure_mqtt_topics("device")
+    return sensor
+
+
+async def _press(sensor: DcChargerCloudStartStop, port: SimpleNamespace | None, payload: str) -> bool:
+    return await sensor.set_value(port, MagicMock(), payload, sensor.command_topic, MagicMock())
+
+
+def test_cloud_start_stop_discovers_a_pair_of_labelled_buttons() -> None:
+    sensor = _start_stop()
+    assert sensor["object_id"].endswith("_cloud_dc_charger_charging")
+    assert sensor.unique_id.endswith(f"_dc_charger_{SN}_charging")
+
+    components = sensor.get_discovery_components()
+    start = components[f"{sensor.unique_id}_on"]
+    stop = components[f"{sensor.unique_id}_off"]
+    assert (start["name"], start["payload_press"], start["icon"]) == ("Start Charging", "start", "mdi:play")
+    assert (stop["name"], stop["payload_press"], stop["icon"]) == ("Stop Charging", "stop", "mdi:stop")
+    assert start[DiscoveryKeys.UNIQUE_ID] == f"{sensor.unique_id}_start"
+    assert stop[DiscoveryKeys.UNIQUE_ID] == f"{sensor.unique_id}_stop"
+    assert start[DiscoveryKeys.COMMAND_TOPIC] == stop[DiscoveryKeys.COMMAND_TOPIC] == sensor.command_topic
+
+
+def test_cloud_start_stop_of_a_second_charger_is_numbered() -> None:
+    assert _start_stop(1)["object_id"].endswith("_cloud_dc_charger_2_charging")
+
+
+@pytest.mark.parametrize(("payload", "enabled"), [("start", True), ("stop", False)])
+async def test_cloud_start_stop_sends_the_command_for_its_charger(payload: str, enabled: bool) -> None:
+    port = _port()
+    assert await _press(_start_stop(), port, payload) is True
+    port.set_dc_charge_enabled.assert_awaited_once_with(enabled, dc_sn=SN)
+
+
+@pytest.mark.parametrize("payload", ["0", "1", "on", "off", "press", ""])
+async def test_cloud_start_stop_ignores_other_payloads(payload: str) -> None:
+    port = _port()
+    assert await _press(_start_stop(), port, payload) is False
+    port.set_dc_charge_enabled.assert_not_awaited()
+
+
+async def test_cloud_start_stop_reports_rejected_commands_and_a_missing_backend() -> None:
+    port = _port()
+    port.set_dc_charge_enabled.side_effect = CloudControlRejectedError("refused")
+    assert await _press(_start_stop(), port, "start") is False
+    assert await _press(_start_stop(), None, "start") is False

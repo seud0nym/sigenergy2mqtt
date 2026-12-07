@@ -543,6 +543,12 @@ class:
     name: 充电模式
   DcChargerChargingPower:
     name: 充电功率
+  DcChargerCloudStartStop:
+    attributes:
+      comment: '有效值：start、stop。与应用中的启动/停止按钮一样，通过 mySigen 云发送。'
+    name: 充电
+    name_off: 停止充电
+    name_on: 开始充电
   DcChargerLifetimeChargedEnergy:
     name: 累计充电能量
   DcChargerMonthlyChargedEnergy:

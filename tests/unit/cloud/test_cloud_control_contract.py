@@ -948,6 +948,7 @@ async def test_dc_charger_operations_delegate_to_cloud_client() -> None:
         dc_charge_mode_soc_range=AsyncMock(return_value={"socUpperLimit": 100.0}),
         dc_charge_mode=AsyncMock(return_value={"chargeMode": 1}),
         set_dc_charge_mode=AsyncMock(return_value={"code": 0}),
+        set_dc_charge_enabled=AsyncMock(return_value={"code": 0}),
         energy_profile_setting=AsyncMock(return_value={"pvPriority": []}),
         set_surplus_pv_priority=AsyncMock(return_value={"code": 0}),
         dc_status=AsyncMock(return_value=0),
@@ -965,6 +966,8 @@ async def test_dc_charger_operations_delegate_to_cloud_client() -> None:
     assert await adapter.dc_charge_mode("DC1") == {"chargeMode": 1}
     await adapter.set_dc_charge_mode(1, dc_sn="DC1", enable_from_pack=True, cutoff_soc_from_pack=5)
     client.set_dc_charge_mode.assert_awaited_once_with(1, dc_sn="DC1", enable_from_pack=True, cutoff_soc_from_pack=5)
+    await adapter.set_dc_charge_enabled(False, dc_sn="DC1")
+    client.set_dc_charge_enabled.assert_awaited_once_with(False, dc_sn="DC1")
     assert await adapter.energy_profile_setting() == {"pvPriority": []}
     await adapter.set_surplus_pv_priority(4)
     client.set_surplus_pv_priority.assert_awaited_once_with(4)
@@ -987,11 +990,14 @@ async def test_rejected_dc_charger_writes_raise_rejected_error() -> None:
         connect=AsyncMock(),
         set_dc_charge_mode=AsyncMock(side_effect=SigenergyCloudAPIError("rejected", status_code=200, response_body='{"code": 1}')),
         set_surplus_pv_priority=AsyncMock(side_effect=ValueError("sgDeviceType 6 is not in the list")),
+        set_dc_charge_enabled=AsyncMock(side_effect=SigenergyCloudAPIError("rejected", status_code=200, response_body='{"code": 1}')),
     )
     with pytest.raises(CloudControlRejectedError):
         await adapter.set_dc_charge_mode(9, dc_sn="DC1", enable_from_pack=False, cutoff_soc_from_pack=5)
     with pytest.raises(CloudControlRejectedError):
         await adapter.set_surplus_pv_priority(6)
+    with pytest.raises(CloudControlRejectedError):
+        await adapter.set_dc_charge_enabled(True, dc_sn="DC1")
 
 
 @pytest.mark.asyncio
