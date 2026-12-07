@@ -145,8 +145,9 @@ class TestPlantReadWrite:
             assert await sensor._write_value(MagicMock(), MagicMock(), 1, "topic", MagicMock()) is False
         assert sensor.effective_mode == 0
 
-        # A subsequent read takes precedence over the written mode
-        with patch("sigenergy2mqtt.sensors.base.sensor.time.time", return_value=time.time() + 1):
+        # A subsequent successful read takes precedence over the written mode, even if the clock has gone backwards
+        with patch("sigenergy2mqtt.sensors.base.sensor.time.time", return_value=time.time() - 3600):
+            sensor.mark_successful_read()
             sensor.set_latest_state(3)
         assert sensor.effective_mode == 3
 

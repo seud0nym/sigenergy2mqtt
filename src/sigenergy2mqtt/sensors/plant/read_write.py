@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import time
 from typing import TYPE_CHECKING, Any, cast
 
 import paho.mqtt.client as mqtt
@@ -630,7 +629,7 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
             ],
             protocol_version=ProtocolVersion.V1_8,
         )
-        self._written_mode: tuple[float, int] | None = None
+        self._written_mode: tuple[int, int] | None = None  # (update_generation at time of write, mode)
 
     def clean_state(self, mqtt_client: mqtt.Client) -> None:
         """Clean up published sensor state."""
@@ -682,13 +681,16 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
             # Remember the written mode so that dependent sensors (e.g. the PCS adjustment target values) validate
             # against it rather than waiting for the next scan. This is kept apart from the state history so that
             # it does not affect repeated-state suppression or publication of the next read.
-            self._written_mode = (time.time(), value)
+            self._written_mode = (self.update_generation, value)
         return result
 
     @property
     def effective_mode(self) -> Any:
-        """The most recently known mode: the last successfully written mode if newer than the last read, otherwise the last read."""
-        if self._written_mode is not None and self._written_mode[0] >= self.latest_time:
+        """The most recently known mode: the last successfully written mode until the next successful read, otherwise the last read.
+
+        Read order is tracked by update_generation rather than wall-clock time so that a clock adjustment cannot resurrect a stale written mode.
+        """
+        if self._written_mode is not None and self._written_mode[0] == self.update_generation:
             return self._written_mode[1]
         return self.latest_raw_state
 
