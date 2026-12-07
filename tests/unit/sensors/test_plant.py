@@ -107,19 +107,41 @@ class TestPlantReadWrite:
         assert "comment" in attrs
         assert "PCS Remote Control Mode" in attrs["comment"]
         
-        # Test value_is_valid failure path (lines 99-100, 147-148, 194-195, 241-242)
-        remote_ems_mode.latest_raw_state = 0
-        caplog.clear()
-        
-        result = await sensor.value_is_valid(MagicMock(), 50)
-        assert result is False
-        assert "is not in PCS Remote Control Mode" in caplog.text
-        
-        # Test value_is_valid success path
-        remote_ems_mode.latest_raw_state = 1
+        # Refused when the EMS is in any mode other than PCS Remote Control Mode (raw 0)
+        for mode in (1, 2, 3, 4, 5, 6, 8):
+            remote_ems_mode.latest_raw_state = mode
+            caplog.clear()
+            result = await sensor.value_is_valid(MagicMock(), 50)
+            assert result is False, f"mode={mode}"
+            assert "is not in PCS Remote Control Mode" in caplog.text
+
+        # Accepted in PCS Remote Control Mode (raw 0), or when the mode has not been read yet
         with patch("sigenergy2mqtt.sensors.base.NumericSensor.value_is_valid", return_value=True):
+            for mode in (0, "0", None):
+                remote_ems_mode.latest_raw_state = mode
+                result = await sensor.value_is_valid(MagicMock(), 50)
+                assert result is True, f"mode={mode!r}"
+
+            # Mode check is skipped entirely when ems_mode_check is disabled
+            mock_config.ems_mode_check = False
+            remote_ems_mode.latest_raw_state = 2
             result = await sensor.value_is_valid(MagicMock(), 50)
             assert result is True
+
+    @pytest.mark.asyncio
+    async def test_remote_ems_control_mode_write_updates_latest_raw_state(self, mock_config):
+        availability = MagicMock(spec=AvailabilityMixin)
+        sensor = RemoteEMSControlMode(plant_index=0, remote_ems=availability)
+        sensor.set_latest_state(2)
+        assert sensor.latest_raw_state == 2
+
+        with patch("sigenergy2mqtt.sensors.base.SelectSensor._write_value", new=AsyncMock(return_value=True)):
+            assert await sensor._write_value(MagicMock(), MagicMock(), 0, "topic", MagicMock()) is True
+        assert sensor.latest_raw_state == 0
+
+        with patch("sigenergy2mqtt.sensors.base.SelectSensor._write_value", new=AsyncMock(return_value=False)):
+            assert await sensor._write_value(MagicMock(), MagicMock(), 1, "topic", MagicMock()) is False
+        assert sensor.latest_raw_state == 0
 
     def test_max_charging_limit_configure_topics_without_remote_ems_mode(self, mock_config):
         mock_config.ems_mode_check = True
