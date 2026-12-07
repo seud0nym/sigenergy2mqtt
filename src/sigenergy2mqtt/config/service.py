@@ -75,10 +75,17 @@ class SettingsService(Device):
         """Async variant of :meth:`publish_discovery`."""
         return await super().publish_discovery_async(mqtt_client, clean=clean or not active_config.runtime_config_enabled)
 
-    def publish_availability(self, mqtt_client: mqtt.Client, ha_state: bytes | str, qos: int = 2) -> None:
+    def publish_availability(
+        self,
+        mqtt_client: mqtt.Client,
+        ha_state: bytes | str,
+        qos: int = 2,
+        *,
+        propagate: bool = True,
+    ) -> None:
         """Allow retained availability removal without advertising disabled settings."""
         if active_config.runtime_config_enabled or ha_state == b"":
-            super().publish_availability(mqtt_client, ha_state, qos)
+            super().publish_availability(mqtt_client, ha_state, qos, propagate=propagate)
 
     def subscribe(self, mqtt_client: mqtt.Client, mqtt_handler: "MqttHandler") -> None:
         """Subscribe to MQTT settings commands only when publishing is enabled."""

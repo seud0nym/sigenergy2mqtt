@@ -93,6 +93,132 @@ def test_device_temperature_sensor_supports_celsius_and_fahrenheit_units(api_uni
     assert sensor[DiscoveryKeys.DEVICE_CLASS] == DeviceClass.TEMPERATURE
 
 
+@pytest.mark.asyncio
+async def test_device_info_date_time_is_text_without_numeric_metadata() -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "INV-1",
+        "Inverter Start Time",
+        "14:35:12",
+        DeviceInfoSnapshot(3, "INV-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Inverter Start Time",
+            "paramValueText": "2026-12-07",
+            "paramValueUnit": "14:35:12",
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) == "2026-12-07 14:35:12"
+    assert sensor[DiscoveryKeys.UNIT_OF_MEASUREMENT] is None
+    assert sensor[DiscoveryKeys.DEVICE_CLASS] is None
+    assert sensor[DiscoveryKeys.STATE_CLASS] is None
+
+
+@pytest.mark.asyncio
+async def test_device_info_does_not_reuse_stale_clock_when_response_omits_it() -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "INV-1",
+        "Inverter Start Time",
+        "14:35:12",
+        DeviceInfoSnapshot(3, "INV-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Inverter Start Time",
+            "paramValueText": "2026-12-07",
+            "paramValueUnit": "",
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) is None
+
+
+@pytest.mark.parametrize(
+    ("date_value", "clock_value"),
+    [("", "14:35:12"), ("not-a-date", "14:35:12"), ("2026-12-07", "29:99:99")],
+)
+@pytest.mark.asyncio
+async def test_device_info_rejects_invalid_date_or_clock(date_value: str, clock_value: str) -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "INV-1",
+        "Inverter Start Time",
+        "14:35:12",
+        DeviceInfoSnapshot(3, "INV-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Inverter Start Time",
+            "paramValueText": date_value,
+            "paramValueUnit": clock_value,
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) is None
+
+
+@pytest.mark.asyncio
+async def test_device_info_millimetres_remain_numeric() -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "INV-1",
+        "Clearance",
+        "mm",
+        DeviceInfoSnapshot(3, "INV-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Clearance",
+            "paramValueText": "12",
+            "paramValueUnit": "mm",
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) == 12.0
+    assert sensor[DiscoveryKeys.UNIT_OF_MEASUREMENT] == "mm"
+    assert sensor[DiscoveryKeys.STATE_CLASS] == "measurement"
+
+
+@pytest.mark.asyncio
+async def test_textual_discharge_timestamp_has_no_numeric_state_class() -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "BAT-1",
+        "Total Discharge Amount",
+        "14:35:12",
+        DeviceInfoSnapshot(4, "BAT-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Total Discharge Amount",
+            "paramValueText": "2026-12-07",
+            "paramValueUnit": "14:35:12",
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) == "2026-12-07 14:35:12"
+    assert sensor[DiscoveryKeys.STATE_CLASS] is None
+    assert sensor[DiscoveryKeys.UNIT_OF_MEASUREMENT] is None
+
+
 def test_rated_battery_capacity_uses_energy_class_without_state_class() -> None:
     sensor = DeviceInfoSensor(
         0,

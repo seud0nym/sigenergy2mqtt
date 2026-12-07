@@ -14,6 +14,9 @@
 
 ### Fixed
 
+- Fixed parent/child discovery cleanup ordering: empty-parent rediscovery updates children before parent attribute cleanup, while explicit cleanup pre-clears descendant availability (#379)
+- Fixed MQTT health checks treating old publish and ACK timestamps as proof of an unacknowledged publish; checks now use tracked pending publishes (#379)
+- Fixed cloud date/time readings being dropped or misclassified; valid dates and clocks from the same response are published as text without numeric metadata (#379)
 - Sensors failing their sanity check no longer cause the health status to become degraded (#374)
 - The /health endpoint always returned mqtt_connected and modbus_connected as null instead of actual state (#378)
 

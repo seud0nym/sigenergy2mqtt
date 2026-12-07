@@ -54,6 +54,16 @@ def test_optional_settings_are_omitted_when_integrations_are_disabled(config):
     assert not any(isinstance(sensor, PVOutputLogLevel) for sensor in service.sensors.values())
 
 
+def test_clean_discovery_clears_settings_availability(config):
+    config.runtime_config_enabled = False
+    service = SettingsService()
+    mqtt_client = MagicMock()
+
+    service.publish_discovery(mqtt_client, clean=True)
+
+    assert mqtt_client.publish.call_count >= 2
+
+
 @pytest.mark.asyncio
 async def test_application_log_level_write_updates_config_and_logger(config):
     sensor = ApplicationLogLevel()

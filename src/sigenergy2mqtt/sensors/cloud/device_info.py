@@ -1,6 +1,8 @@
 """Sensors backed by the per-device cloud information endpoints."""
 
 import math
+import re
+from datetime import date, time
 from typing import Any
 
 from sigenergy2mqtt.cloud.port import CloudControlPort
@@ -32,6 +34,9 @@ _UNIT_CLASSES = {
 }
 
 _NORMALIZED_UNITS = {"kVar": "kvar", "℃": "°C", "℉": "°F"}
+_DATE_FORMAT = re.compile(r"(?:yyyy|yy)", re.IGNORECASE)
+_DATE_VALUE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CLOCK_VALUE = re.compile(r"^\d{2}:\d{2}(?::\d{2})?$")
 
 
 class DeviceInfoSnapshot:
@@ -75,13 +80,20 @@ class DeviceInfoSensor(CloudSensor):
     ) -> None:
         suffix = f"{snapshot.device_type}_{sn_code}_{gateway_sensor_suffix(param_key)}"
         object_id, unique_id = _identity(plant_index, station_id, suffix)
-        normalized_unit = _NORMALIZED_UNITS.get(unit, unit) or None
-        device_class = _UNIT_CLASSES.get(unit)
-        if param_key == "Rated Battery Capacity":
+        # Some cloud parameters return a date/time format in paramValueUnit.
+        # That describes the text value; it is not a numeric unit for HA.
+        self._clock_unit = bool(unit and _CLOCK_VALUE.fullmatch(unit))
+        self._textual_unit = self._clock_unit or bool(unit and _DATE_FORMAT.search(unit))
+        self._param_value_unit = unit
+        normalized_unit = None if self._textual_unit else (_NORMALIZED_UNITS.get(unit, unit) or None)
+        device_class = None if self._textual_unit else _UNIT_CLASSES.get(unit)
+        if self._textual_unit:
+            state_class = None
+        elif param_key == "Rated Battery Capacity":
             state_class = None
         elif param_key == "Total Discharge Amount":
             state_class = StateClass.TOTAL_INCREASING
-        elif unit:
+        elif unit and not self._textual_unit:
             state_class = StateClass.MEASUREMENT
         else:
             state_class = None
@@ -115,6 +127,23 @@ class DeviceInfoSensor(CloudSensor):
         for entry in entries if isinstance(entries, list) else []:
             if isinstance(entry, dict) and entry.get("paramKey") == self.param_key:
                 value = entry.get("paramValueText")
+                if self._textual_unit:
+                    if not isinstance(value, str) or not _DATE_VALUE.fullmatch(value):
+                        return None
+                    try:
+                        date.fromisoformat(value)
+                    except ValueError:
+                        return None
+                    if self._clock_unit:
+                        clock = entry.get("paramValueUnit")
+                        if not isinstance(clock, str) or not _CLOCK_VALUE.fullmatch(clock):
+                            return None
+                        try:
+                            time.fromisoformat(clock)
+                        except ValueError:
+                            return None
+                        return f"{value} {clock}"
+                    return value
                 if self.unit is not None:
                     if not isinstance(value, (int, float, str)):
                         return None
