@@ -2,6 +2,7 @@
 
 import math
 import re
+from datetime import date, time
 from typing import Any
 
 from sigenergy2mqtt.cloud.port import CloudControlPort
@@ -34,7 +35,8 @@ _UNIT_CLASSES = {
 
 _NORMALIZED_UNITS = {"kVar": "kvar", "℃": "°C", "℉": "°F"}
 _DATE_FORMAT = re.compile(r"(?:yyyy|yy)", re.IGNORECASE)
-_CLOCK_VALUE = re.compile(r"^\d{1,2}:\d{2}(?::\d{2})?$")
+_DATE_VALUE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CLOCK_VALUE = re.compile(r"^\d{2}:\d{2}(?::\d{2})?$")
 
 
 class DeviceInfoSnapshot:
@@ -124,14 +126,22 @@ class DeviceInfoSensor(CloudSensor):
             if isinstance(entry, dict) and entry.get("paramKey") == self.param_key:
                 value = entry.get("paramValueText")
                 if self._textual_unit:
-                    if value is None:
+                    if not isinstance(value, str) or not _DATE_VALUE.fullmatch(value):
+                        return None
+                    try:
+                        date.fromisoformat(value)
+                    except ValueError:
                         return None
                     if self._clock_unit:
                         clock = entry.get("paramValueUnit")
                         if not isinstance(clock, str) or not _CLOCK_VALUE.fullmatch(clock):
                             return None
+                        try:
+                            time.fromisoformat(clock)
+                        except ValueError:
+                            return None
                         return f"{value} {clock}"
-                    return str(value)
+                    return value
                 if self.unit is not None:
                     if not isinstance(value, (int, float, str)):
                         return None

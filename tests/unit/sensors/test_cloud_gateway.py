@@ -142,6 +142,33 @@ async def test_device_info_does_not_reuse_stale_clock_when_response_omits_it() -
     assert await sensor._read_cloud_state(port) is None
 
 
+@pytest.mark.parametrize(
+    ("date_value", "clock_value"),
+    [("", "14:35:12"), ("not-a-date", "14:35:12"), ("2026-12-07", "29:99:99")],
+)
+@pytest.mark.asyncio
+async def test_device_info_rejects_invalid_date_or_clock(date_value: str, clock_value: str) -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "INV-1",
+        "Inverter Start Time",
+        "14:35:12",
+        DeviceInfoSnapshot(3, "INV-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Inverter Start Time",
+            "paramValueText": date_value,
+            "paramValueUnit": clock_value,
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) is None
+
+
 @pytest.mark.asyncio
 async def test_device_info_millimetres_remain_numeric() -> None:
     sensor = DeviceInfoSensor(
