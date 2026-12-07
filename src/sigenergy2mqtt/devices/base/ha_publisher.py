@@ -255,6 +255,7 @@ class HaPublisherMixin(abc.ABC):
             The MQTTMessageInfo from the final mqtt_client.publish() call, or None.
         """
         topic = self._discovery_topic()
+        no_components = False
         if clean:
             info = self._publish_clean_discovery(mqtt_client, topic, propagate_availability=True)
         else:
@@ -262,6 +263,7 @@ class HaPublisherMixin(abc.ABC):
             for sensor in self.sensors.values():
                 components.update(sensor.get_discovery(mqtt_client))
             discovery_json = self._build_discovery_json(mqtt_client, components)
+            no_components = discovery_json is None
             if discovery_json is not None and (dump := self._dump_path()) is not None:
                 dump.write_text(discovery_json)
                 logger.debug(f"{self.log_identity} discovery JSON dumped to {dump.resolve()}")
@@ -280,6 +282,21 @@ class HaPublisherMixin(abc.ABC):
                         cleanup_error = exc
             if cleanup_error is not None:
                 raise cleanup_error
+        elif no_components:
+            cleanup_error: Exception | None = None
+            for device in self.children:
+                try:
+                    device.publish_discovery(mqtt_client, clean=False)
+                except Exception as exc:
+                    if cleanup_error is None:
+                        cleanup_error = exc
+            try:
+                self.publish_attributes(mqtt_client, clean=False, propagate=False)
+            except Exception as exc:
+                if cleanup_error is None:
+                    cleanup_error = exc
+            if cleanup_error is not None:
+                raise cleanup_error
         else:
             self.publish_attributes(mqtt_client, clean=False, propagate=False)
             for device in self.children:
@@ -289,6 +306,7 @@ class HaPublisherMixin(abc.ABC):
     async def publish_discovery_async(self, mqtt_client: mqtt.Client, clean: bool = False) -> mqtt.MQTTMessageInfo | None:
         """Publish discovery using the asynchronous sensor persistence API."""
         topic = self._discovery_topic()
+        no_components = False
         if clean:
             info = self._publish_clean_discovery(mqtt_client, topic, propagate_availability=True)
         else:
@@ -297,6 +315,7 @@ class HaPublisherMixin(abc.ABC):
             for sensor in list(self.sensors.values()):
                 components.update(await sensor.get_discovery_async(mqtt_client))
             discovery_json = self._build_discovery_json(mqtt_client, components)
+            no_components = discovery_json is None
             if discovery_json is not None and (dump := self._dump_path()) is not None:
                 await asyncio.to_thread(dump.write_text, discovery_json)
                 logger.debug(f"{self.log_identity} discovery JSON dumped to {dump.resolve()}")
@@ -313,6 +332,21 @@ class HaPublisherMixin(abc.ABC):
                 except Exception as exc:
                     if cleanup_error is None:
                         cleanup_error = exc
+            if cleanup_error is not None:
+                raise cleanup_error
+        elif no_components:
+            cleanup_error: Exception | None = None
+            for device in self.children:
+                try:
+                    await device.publish_discovery_async(mqtt_client, clean=False)
+                except Exception as exc:
+                    if cleanup_error is None:
+                        cleanup_error = exc
+            try:
+                self.publish_attributes(mqtt_client, clean=False, propagate=False)
+            except Exception as exc:
+                if cleanup_error is None:
+                    cleanup_error = exc
             if cleanup_error is not None:
                 raise cleanup_error
         else:

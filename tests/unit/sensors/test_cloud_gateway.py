@@ -194,6 +194,31 @@ async def test_device_info_millimetres_remain_numeric() -> None:
     assert sensor[DiscoveryKeys.STATE_CLASS] == "measurement"
 
 
+@pytest.mark.asyncio
+async def test_textual_discharge_timestamp_has_no_numeric_state_class() -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "BAT-1",
+        "Total Discharge Amount",
+        "14:35:12",
+        DeviceInfoSnapshot(4, "BAT-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Total Discharge Amount",
+            "paramValueText": "2026-12-07",
+            "paramValueUnit": "14:35:12",
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) == "2026-12-07 14:35:12"
+    assert sensor[DiscoveryKeys.STATE_CLASS] is None
+    assert sensor[DiscoveryKeys.UNIT_OF_MEASUREMENT] is None
+
+
 def test_rated_battery_capacity_uses_energy_class_without_state_class() -> None:
     sensor = DeviceInfoSensor(
         0,

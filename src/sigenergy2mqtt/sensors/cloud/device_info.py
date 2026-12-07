@@ -87,7 +87,9 @@ class DeviceInfoSensor(CloudSensor):
         self._param_value_unit = unit
         normalized_unit = None if self._textual_unit else (_NORMALIZED_UNITS.get(unit, unit) or None)
         device_class = None if self._textual_unit else _UNIT_CLASSES.get(unit)
-        if param_key == "Rated Battery Capacity":
+        if self._textual_unit:
+            state_class = None
+        elif param_key == "Rated Battery Capacity":
             state_class = None
         elif param_key == "Total Discharge Amount":
             state_class = StateClass.TOTAL_INCREASING

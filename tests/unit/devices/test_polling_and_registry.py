@@ -1053,6 +1053,36 @@ async def test_clean_discovery_clears_siblings_before_child_attribute_failure(de
     assert any(topic.endswith("/device/uid_child_second/config") for topic in cleared_topics)
 
 
+@pytest.mark.parametrize("async_discovery", [False, True])
+@pytest.mark.asyncio
+async def test_empty_parent_refreshes_child_availability_before_attribute_failure(device, async_discovery):
+    child_with_entities = Device("Child With Entities", 0, "uid_child_active", "mf", "model", ProtocolVersion.V1_8)
+    child_to_withdraw = Device("Child To Withdraw", 0, "uid_child_empty", "mf", "model", ProtocolVersion.V1_8)
+    sensor = DummyReadable("child_entity")
+    sensor.get_discovery = MagicMock(return_value={"child_entity": {"platform": "sensor"}})
+    sensor.get_discovery_async = AsyncMock(return_value={"child_entity": {"platform": "sensor"}})
+    child_with_entities.sensors[sensor.unique_id] = sensor
+    device.children.extend((child_with_entities, child_to_withdraw))
+    device.publish_attributes = MagicMock(side_effect=RuntimeError("attribute publish failed"))
+    mqtt_client = MagicMock()
+
+    with pytest.raises(RuntimeError, match="attribute publish failed"):
+        if async_discovery:
+            await device.publish_discovery_async(mqtt_client, clean=False)
+        else:
+            device.publish_discovery(mqtt_client, clean=False)
+
+    calls = mqtt_client.publish.call_args_list
+    assert any(
+        call.args[0].endswith("/device/uid_child_empty/availability") and call.args[1] == b""
+        for call in calls
+    )
+    assert not any(
+        call.args[0].endswith("/device/uid_child_active/availability") and call.args[1] == b""
+        for call in calls
+    )
+
+
 # ===========================================================================
 # publish_discovery with components
 # ===========================================================================
