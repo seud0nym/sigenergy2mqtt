@@ -76,7 +76,7 @@ def _is_pcs_remote_control_mode(sensor: Any, remote_ems_mode: RemoteEMSControlMo
     """
     if remote_ems_mode is None or not active_config.ems_mode_check:
         return True
-    mode = remote_ems_mode.latest_raw_state
+    mode = remote_ems_mode.effective_mode
     if mode is None or mode in (0, "0"):
         return True
     logger.error(f"{sensor.log_identity} Failed to write value '{raw_value}': {remote_ems_mode.log_identity} is not in PCS Remote Control Mode (current mode={mode})")
@@ -630,6 +630,7 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
             ],
             protocol_version=ProtocolVersion.V1_8,
         )
+        self._written_mode: tuple[float, int] | None = None
 
     def clean_state(self, mqtt_client: mqtt.Client) -> None:
         """Clean up published sensor state."""
@@ -678,13 +679,18 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
     async def _write_value(self, transport: Any, mqtt_client: mqtt.Client, value: float | str, source: str, handler: MqttHandler) -> bool:
         result = await super()._write_value(transport, mqtt_client, value, source, handler)
         if result and isinstance(value, int):
-            # Update the cached mode immediately so that dependent sensors (e.g. the PCS adjustment target values)
-            # validate against the newly written mode rather than waiting for the next scan.
-            if self.latest_raw_state is None and not self._states:
-                self._states.append((time.time(), value))
-            else:
-                self.latest_raw_state = value
+            # Remember the written mode so that dependent sensors (e.g. the PCS adjustment target values) validate
+            # against it rather than waiting for the next scan. This is kept apart from the state history so that
+            # it does not affect repeated-state suppression or publication of the next read.
+            self._written_mode = (time.time(), value)
         return result
+
+    @property
+    def effective_mode(self) -> Any:
+        """The most recently known mode: the last successfully written mode if newer than the last read, otherwise the last read."""
+        if self._written_mode is not None and self._written_mode[0] >= self.latest_time:
+            return self._written_mode[1]
+        return self.latest_raw_state
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
         if self._availability_control_sensor is not None and self._availability_control_sensor.latest_raw_state in (0, "0"):

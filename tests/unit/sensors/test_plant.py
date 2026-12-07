@@ -1,4 +1,5 @@
 import asyncio
+import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -109,7 +110,7 @@ class TestPlantReadWrite:
         
         # Refused when the EMS is in any mode other than PCS Remote Control Mode (raw 0)
         for mode in (1, 2, 3, 4, 5, 6, 8):
-            remote_ems_mode.latest_raw_state = mode
+            remote_ems_mode.effective_mode = mode
             caplog.clear()
             result = await sensor.value_is_valid(MagicMock(), 50)
             assert result is False, f"mode={mode}"
@@ -118,43 +119,54 @@ class TestPlantReadWrite:
         # Accepted in PCS Remote Control Mode (raw 0), or when the mode has not been read yet
         with patch("sigenergy2mqtt.sensors.base.NumericSensor.value_is_valid", return_value=True):
             for mode in (0, "0", None):
-                remote_ems_mode.latest_raw_state = mode
+                remote_ems_mode.effective_mode = mode
                 result = await sensor.value_is_valid(MagicMock(), 50)
                 assert result is True, f"mode={mode!r}"
 
             # Mode check is skipped entirely when ems_mode_check is disabled
             mock_config.ems_mode_check = False
-            remote_ems_mode.latest_raw_state = 2
+            remote_ems_mode.effective_mode = 2
             result = await sensor.value_is_valid(MagicMock(), 50)
             assert result is True
 
     @pytest.mark.asyncio
-    async def test_remote_ems_control_mode_write_updates_latest_raw_state(self, mock_config):
+    async def test_remote_ems_control_mode_write_updates_effective_mode(self, mock_config):
         availability = MagicMock(spec=AvailabilityMixin)
         sensor = RemoteEMSControlMode(plant_index=0, remote_ems=availability)
         sensor.set_latest_state(2)
-        assert sensor.latest_raw_state == 2
+        assert sensor.effective_mode == 2
 
         with patch("sigenergy2mqtt.sensors.base.SelectSensor._write_value", new=AsyncMock(return_value=True)):
             assert await sensor._write_value(MagicMock(), MagicMock(), 0, "topic", MagicMock()) is True
-        assert sensor.latest_raw_state == 0
+        assert sensor.effective_mode == 0
+        assert sensor.latest_raw_state == 2  # state history is not altered by the write
 
         with patch("sigenergy2mqtt.sensors.base.SelectSensor._write_value", new=AsyncMock(return_value=False)):
             assert await sensor._write_value(MagicMock(), MagicMock(), 1, "topic", MagicMock()) is False
-        assert sensor.latest_raw_state == 0
+        assert sensor.effective_mode == 0
+
+        # A subsequent read takes precedence over the written mode
+        with patch("sigenergy2mqtt.sensors.base.sensor.time.time", return_value=time.time() + 1):
+            sensor.set_latest_state(3)
+        assert sensor.effective_mode == 3
 
     @pytest.mark.asyncio
-    async def test_remote_ems_control_mode_write_caches_state_before_first_read(self, mock_config):
+    async def test_remote_ems_control_mode_write_before_first_read(self, mock_config):
+        mock_config.repeated_state_publish_interval = -1
         availability = MagicMock(spec=AvailabilityMixin)
         sensor = RemoteEMSControlMode(plant_index=0, remote_ems=availability)
-        assert sensor.latest_raw_state is None
+        assert sensor.effective_mode is None
 
         with patch("sigenergy2mqtt.sensors.base.SelectSensor._write_value", new=AsyncMock(return_value=True)):
             assert await sensor._write_value(MagicMock(), MagicMock(), 2, "topic", MagicMock()) is True
-        assert sensor.latest_raw_state == 2
+        assert sensor.effective_mode == 2
+        assert sensor.latest_raw_state is None
 
         target = ActivePowerFixedAdjustmentTargetValue(plant_index=0, remote_ems=availability, remote_ems_mode=sensor)
         assert await target.value_is_valid(MagicMock(), 50) is False
+
+        # The first actual read of the same mode is still published (not suppressed as a repeat)
+        assert sensor.set_latest_state(2) is True
 
     def test_max_charging_limit_configure_topics_without_remote_ems_mode(self, mock_config):
         mock_config.ems_mode_check = True

@@ -52,6 +52,7 @@ def _make_remote_ems_mock(pcs_mode: int | None = 0) -> MagicMock:
     """Create a mock RemoteEMSControlMode sensor."""
     mock = MagicMock(spec=RemoteEMSControlMode)
     mock.latest_raw_state = pcs_mode
+    mock.effective_mode = pcs_mode
     mock.name = "Remote EMS Control Mode"
     mock.is_pcs_remote_control_mode_topic = "sigen/plant/is_pcs_remote_control_mode"
     return mock

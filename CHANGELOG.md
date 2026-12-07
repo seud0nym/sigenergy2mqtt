@@ -16,7 +16,7 @@
 
 - Sensors failing their sanity check no longer cause the health status to become degraded (#374)
 - The /health endpoint always returned mqtt_connected and modbus_connected as null instead of actual state (#378)
-- Writes to the PCS power dispatch registers (Active/Reactive Power Fixed Adjustment, Active Power Percentage Adjustment, Q/S Adjustment, Power Factor Adjustment and their per-phase equivalents) were refused when Remote EMS Control Mode *was* PCS Remote Control Mode, and accepted in every other mode. They are now accepted in PCS Remote Control Mode, refused in other modes unless `no-ems-mode-check` is set, and the cached Remote EMS Control Mode is updated immediately after a successful write rather than at the next scan (#382)
+- Writes to the PCS power dispatch registers (Active/Reactive Power Fixed Adjustment, Active Power Percentage Adjustment, Q/S Adjustment, Power Factor Adjustment and their per-phase equivalents) were refused when Remote EMS Control Mode *was* PCS Remote Control Mode, and accepted in every other mode. They are now accepted in PCS Remote Control Mode, refused in other modes unless `no-ems-mode-check` is set, and a successful write to Remote EMS Control Mode is used for this check immediately rather than waiting for the next scan (#382)
 
 ---
 
