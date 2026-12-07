@@ -120,6 +120,29 @@ async def test_device_info_date_time_is_text_without_numeric_metadata() -> None:
 
 
 @pytest.mark.asyncio
+async def test_device_info_does_not_reuse_stale_clock_when_response_omits_it() -> None:
+    sensor = DeviceInfoSensor(
+        0,
+        FakeCloudControlPort.station_id,
+        "INV-1",
+        "Inverter Start Time",
+        "14:35:12",
+        DeviceInfoSnapshot(3, "INV-1", False),
+        static=False,
+    )
+    port = FakeCloudControlPort()
+    port.device_dynamic_info = AsyncMock(return_value={
+        "realTimeInfo": [{
+            "paramKey": "Inverter Start Time",
+            "paramValueText": "2026-12-07",
+            "paramValueUnit": "",
+        }]
+    })
+
+    assert await sensor._read_cloud_state(port) is None
+
+
+@pytest.mark.asyncio
 async def test_device_info_millimetres_remain_numeric() -> None:
     sensor = DeviceInfoSensor(
         0,

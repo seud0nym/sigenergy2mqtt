@@ -16,7 +16,7 @@
 
 - Fixed routine discovery cleanup clearing child availability, while ensuring explicit recursive cleanup clears all descendants before attribute cleanup (#379)
 - Fixed MQTT health checks treating old publish and ACK timestamps as proof of an unacknowledged publish; checks now use tracked pending publishes (#379)
-- Fixed cloud device date/time parameters being dropped when their clock value was reported as a unit; they are now published as text without numeric metadata (#379)
+- Fixed cloud device date/time parameters being dropped when their clock value was reported as a unit; complete timestamps are now published as text without numeric metadata only when date and clock are present in the same response (#379)
 - Sensors failing their sanity check no longer cause the health status to become degraded (#374)
 - The /health endpoint always returned mqtt_connected and modbus_connected as null instead of actual state (#378)
 

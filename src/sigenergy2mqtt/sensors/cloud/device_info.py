@@ -127,7 +127,10 @@ class DeviceInfoSensor(CloudSensor):
                     if value is None:
                         return None
                     if self._clock_unit:
-                        return f"{value} {entry.get('paramValueUnit') or self._param_value_unit}".strip()
+                        clock = entry.get("paramValueUnit")
+                        if not isinstance(clock, str) or not _CLOCK_VALUE.fullmatch(clock):
+                            return None
+                        return f"{value} {clock}"
                     return str(value)
                 if self.unit is not None:
                     if not isinstance(value, (int, float, str)):
