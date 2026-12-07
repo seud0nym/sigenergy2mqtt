@@ -1,0 +1,12 @@
+#!/bin/bash
+# Called from build.sh to check if Docker build is successful and if there are any vulnerabilities in the image
+
+GREEN='\033[1;32m'
+ORANGE='\033[0;33m'
+NC='\033[0m' # No Colour
+
+echo -e "${GREEN}>>> Testing Docker build...${NC}"
+docker buildx build . -t test-sigenergy2mqtt || exit
+echo -e "${GREEN}>>> Checking Docker vulnerabilities...${NC}"
+snyk container test test-sigenergy2mqtt --file=Dockerfile || exit
+echo -e "${GREEN}>>> ${ORANGE}Docker image $(docker inspect test-sigenergy2mqtt | grep -oE 'PYTHON_VERSION[^"]+')${NC}"

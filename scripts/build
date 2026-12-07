@@ -6,7 +6,9 @@ ORANGE='\033[0;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Colour
 
-cd "$(cd $(dirname $0)/..; pwd)"
+DIR="$(cd $(dirname $0)/..; pwd)"
+
+cd "$DIR"
 if [[ -z "$VIRTUAL_ENV" ]]; then
    source .venv/bin/activate
 fi
@@ -158,11 +160,7 @@ python3 -m build || exit
 python3 -m twine check dist/* || exit
 
 if [[ $skip_extras = n ]]; then
-    echo -e "${GREEN}>>> Testing Docker build...${NC}"
-    docker buildx build . -t test-sigenergy2mqtt || exit
-    echo -e "${GREEN}>>> Checking Docker vulnerabilities...${NC}"
-    snyk container test test-sigenergy2mqtt --file=Dockerfile || exit
-    echo -e "${GREEN}>>> ${ORANGE}Docker image $(docker inspect test-sigenergy2mqtt | grep -oE 'PYTHON_VERSION[^"]+')${NC}"
+    . $DIR/build-docker-check
 fi
 
 if [[ -e ../home-assistant-addons/sigenergy2mqtt/config.yaml ]]; then
