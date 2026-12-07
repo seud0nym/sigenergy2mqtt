@@ -52,6 +52,7 @@ def _make_remote_ems_mock(pcs_mode: int | None = 0) -> MagicMock:
     """Create a mock RemoteEMSControlMode sensor."""
     mock = MagicMock(spec=RemoteEMSControlMode)
     mock.latest_raw_state = pcs_mode
+    mock.effective_mode = pcs_mode
     mock.name = "Remote EMS Control Mode"
     mock.is_pcs_remote_control_mode_topic = "sigen/plant/is_pcs_remote_control_mode"
     return mock
@@ -94,7 +95,7 @@ class TestPowerFactorAdjustmentTargetValue:
 
     @pytest.mark.asyncio
     async def test_value_is_valid_fails_when_not_in_pcs_mode(self):
-        """Lines 293-295: value_is_valid returns False when EMS mode is 0 (not PCS Remote Control Mode)."""
+        """Lines 293-295: value_is_valid returns False when EMS mode is not 0 (PCS Remote Control Mode)."""
         from sigenergy2mqtt.sensors.plant.read_write import (
             PowerFactorAdjustmentTargetValue,
         )
@@ -104,7 +105,7 @@ class TestPowerFactorAdjustmentTargetValue:
         remote_ems.raw_state_topic = "sigen/plant/remote_ems/raw_state"
         remote_ems.publish_raw = False
 
-        remote_ems_mode = _make_remote_ems_mock(pcs_mode=0)  # Not in PCS mode
+        remote_ems_mode = _make_remote_ems_mock(pcs_mode=2)  # Maximum Self-consumption: not in PCS mode
 
         sensor = PowerFactorAdjustmentTargetValue(PLANT_INDEX, remote_ems, remote_ems_mode)
         result = await sensor.value_is_valid(None, 0.9)
@@ -112,7 +113,7 @@ class TestPowerFactorAdjustmentTargetValue:
 
     @pytest.mark.asyncio
     async def test_value_is_valid_passes_when_in_pcs_mode(self):
-        """Lines 292-296: value_is_valid calls super when EMS mode != 0."""
+        """Lines 292-296: value_is_valid calls super when EMS mode is 0 (PCS Remote Control Mode)."""
         from sigenergy2mqtt.sensors.plant.read_write import (
             PowerFactorAdjustmentTargetValue,
         )
@@ -122,7 +123,7 @@ class TestPowerFactorAdjustmentTargetValue:
         remote_ems.raw_state_topic = "sigen/plant/remote_ems/raw_state"
         remote_ems.publish_raw = False
 
-        remote_ems_mode = _make_remote_ems_mock(pcs_mode=1)  # In PCS mode
+        remote_ems_mode = _make_remote_ems_mock(pcs_mode=0)  # PCS Remote Control Mode
 
         sensor = PowerFactorAdjustmentTargetValue(PLANT_INDEX, remote_ems, remote_ems_mode)
         result = await sensor.value_is_valid(None, 0.9)
@@ -161,7 +162,7 @@ class TestPhaseActivePowerFixedAdjustmentTargetValue:
             PhaseActivePowerFixedAdjustmentTargetValue,
         )
 
-        remote_ems_mode = _make_remote_ems_mock(pcs_mode=0)
+        remote_ems_mode = _make_remote_ems_mock(pcs_mode=2)
         sensor = PhaseActivePowerFixedAdjustmentTargetValue(PLANT_INDEX, remote_ems_mode, _make_independent_phase_mock(), THREE_PHASE, "B")
         result = await sensor.value_is_valid(None, 5.0)
         assert result is False
@@ -173,7 +174,7 @@ class TestPhaseActivePowerFixedAdjustmentTargetValue:
             PhaseActivePowerFixedAdjustmentTargetValue,
         )
 
-        remote_ems_mode = _make_remote_ems_mock(pcs_mode=1)
+        remote_ems_mode = _make_remote_ems_mock(pcs_mode=0)
         sensor = PhaseActivePowerFixedAdjustmentTargetValue(PLANT_INDEX, remote_ems_mode, _make_independent_phase_mock(), THREE_PHASE, "C")
         result = await sensor.value_is_valid(None, 5.0)
         # Within valid range (min/max are set dynamically, but base call will accept)
@@ -212,7 +213,7 @@ class TestPhaseReactivePowerFixedAdjustmentTargetValue:
             PhaseReactivePowerFixedAdjustmentTargetValue,
         )
 
-        remote_ems_mode = _make_remote_ems_mock(pcs_mode=0)
+        remote_ems_mode = _make_remote_ems_mock(pcs_mode=2)
         sensor = PhaseReactivePowerFixedAdjustmentTargetValue(PLANT_INDEX, remote_ems_mode, _make_independent_phase_mock(), THREE_PHASE, "A")
         result = await sensor.value_is_valid(None, 10.0)
         assert result is False
@@ -224,7 +225,7 @@ class TestPhaseReactivePowerFixedAdjustmentTargetValue:
             PhaseReactivePowerFixedAdjustmentTargetValue,
         )
 
-        remote_ems_mode = _make_remote_ems_mock(pcs_mode=1)
+        remote_ems_mode = _make_remote_ems_mock(pcs_mode=0)
         sensor = PhaseReactivePowerFixedAdjustmentTargetValue(PLANT_INDEX, remote_ems_mode, _make_independent_phase_mock(), THREE_PHASE, "B")
         result = await sensor.value_is_valid(None, 10.0)
         assert isinstance(result, bool)

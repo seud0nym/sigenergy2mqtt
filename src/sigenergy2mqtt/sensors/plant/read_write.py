@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import paho.mqtt.client as mqtt
 
@@ -30,6 +30,9 @@ from sigenergy2mqtt.sensors.base import (
     ThreePhaseAdjustmentTargetValue,
     WriteOnlySensor,
 )
+
+if TYPE_CHECKING:
+    from sigenergy2mqtt.mqtt import MqttHandler
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +66,20 @@ the following two conditions must be met:
 
 *Note: These registers only control the power of PCS and is independent of loads and grid sensors.
 """
+
+
+def _is_pcs_remote_control_mode(sensor: Any, remote_ems_mode: RemoteEMSControlMode | None, raw_value: float | str) -> bool:
+    """Return False (and log) if the EMS is known not to be in PCS Remote Control Mode (40031 == 0).
+
+    An unknown mode (not yet read) is allowed, as is any mode when ems_mode_check is disabled.
+    """
+    if remote_ems_mode is None or not active_config.ems_mode_check:
+        return True
+    mode = remote_ems_mode.effective_mode
+    if mode is None or mode in (0, "0"):
+        return True
+    logger.error(f"{sensor.log_identity} Failed to write value '{raw_value}': {remote_ems_mode.log_identity} is not in PCS Remote Control Mode (current mode={mode})")
+    return False
 
 
 class ActivePowerFixedAdjustmentTargetValue(NumericSensor, HybridInverter, PVInverter):
@@ -106,8 +123,7 @@ class ActivePowerFixedAdjustmentTargetValue(NumericSensor, HybridInverter, PVInv
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -155,8 +171,7 @@ class ReactivePowerFixedAdjustmentTargetValue(NumericSensor, HybridInverter, PVI
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -203,8 +218,7 @@ class ActivePowerPercentageAdjustmentTargetValue(NumericSensor, HybridInverter, 
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -251,8 +265,7 @@ class QSAdjustmentTargetValue(NumericSensor, HybridInverter, PVInverter):
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -300,8 +313,7 @@ class PowerFactorAdjustmentTargetValue(NumericSensor, HybridInverter, PVInverter
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -356,8 +368,7 @@ class PhaseActivePowerFixedAdjustmentTargetValue(ThreePhaseAdjustmentTargetValue
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -412,8 +423,7 @@ class PhaseReactivePowerFixedAdjustmentTargetValue(ThreePhaseAdjustmentTargetVal
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -469,8 +479,7 @@ class PhaseActivePowerPercentageAdjustmentTargetValue(ThreePhaseAdjustmentTarget
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -526,8 +535,7 @@ class PhaseQSAdjustmentTargetValue(ThreePhaseAdjustmentTargetValue, HybridInvert
         return attributes
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
-        if self._remote_ems_mode is not None and self._remote_ems_mode.latest_raw_state == 0:
-            logger.error(f"{self.log_identity} Failed to write value '{raw_value}': {self._remote_ems_mode.log_identity} is not in PCS Remote Control Mode")
+        if not _is_pcs_remote_control_mode(self, self._remote_ems_mode, raw_value):
             return False
         return await super().value_is_valid(transport, raw_value)
 
@@ -621,6 +629,7 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
             ],
             protocol_version=ProtocolVersion.V1_8,
         )
+        self._written_mode: tuple[object, int] | None = None  # (latest accepted state entry at time of write, mode)
 
     def clean_state(self, mqtt_client: mqtt.Client) -> None:
         """Clean up published sensor state."""
@@ -665,6 +674,28 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
                 mqtt_client.publish(self.is_charging_discharging_topic, charging_discharging_mode, self._qos, self._retain)
             return True
         return result
+
+    async def _write_value(self, transport: Any, mqtt_client: mqtt.Client, value: float | str, source: str, handler: MqttHandler) -> bool:
+        result = await super()._write_value(transport, mqtt_client, value, source, handler)
+        if result and isinstance(value, int):
+            # Remember the written mode so that dependent sensors (e.g. the PCS adjustment target values) validate
+            # against it rather than waiting for the next scan. This is kept apart from the state history so that
+            # it does not affect repeated-state suppression or publication of the next read.
+            self._written_mode = (self._states[-1] if self._states else None, value)
+        return result
+
+    @property
+    def effective_mode(self) -> Any:
+        """The most recently known mode: the last successfully written mode until the next accepted read, otherwise the last read.
+
+        Every read that passes the sanity check (including repeats whose publication is suppressed) appends a new entry to the state
+        history, so the written mode expires when the latest entry is no longer the one recorded at the time of the write. This follows
+        read order rather than wall-clock time, and a read rejected by the sanity check does not discard the written mode.
+        """
+        latest_entry = self._states[-1] if self._states else None
+        if self._written_mode is not None and self._written_mode[0] is latest_entry:
+            return self._written_mode[1]
+        return self.latest_raw_state
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
         if self._availability_control_sensor is not None and self._availability_control_sensor.latest_raw_state in (0, "0"):
