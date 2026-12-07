@@ -9,8 +9,9 @@ RUN apk upgrade --update --no-cache --available
 # - https://security.snyk.io/vuln/SNYK-ALPINE324-OPENSSL-22602643
 # - https://security.snyk.io/vuln/SNYK-ALPINE324-OPENSSL-22602645
 # - https://security.snyk.io/vuln/SNYK-ALPINE324-OPENSSL-22602647
+# - https://security.snyk.io/vuln/SNYK-ALPINE324-BUSYBOX-23200925
 RUN apk update && \
-    apk add --no-cache 'openssl>=3.5.9-r1' 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1'
+    apk add --no-cache 'openssl>=3.5.9-r1' 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' 'busybox>=1.37.0-r32'
 
 
 ENV PYTHONUNBUFFERED=1
