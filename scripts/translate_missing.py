@@ -290,7 +290,7 @@ def _unprotect(text: str) -> str:
 def _translate_batch(
     texts: list[str],
     lang_code: str,
-    translator: "deepl.Translator | None",
+    translator: "deepl.DeepLClient | None",
     formality: str,
     dry_run: bool = False,
 ) -> list[str] | None:
@@ -453,8 +453,8 @@ def _set_by_path(node: object, path: str, value: str, comment: str | None = None
             resolved_last = _resolve_key(current, last)
             write_key = resolved_last if resolved_last is not None else last
             current[write_key] = value
-            if comment and hasattr(current, "yaml_add_eol_comment"):
-                getattr(current, "yaml_add_eol_comment")(comment, write_key)
+            if comment and isinstance(current, CommentedMap):
+                current.yaml_add_eol_comment(comment, write_key)
         elif isinstance(current, list):
             current[int(last)] = value
         else:
@@ -596,7 +596,7 @@ def gather_language(job: LanguageJob, en_data: object, cache: TranslationCache, 
 
 def translate_language(
     job: LanguageJob,
-    translator: "deepl.Translator | None",
+    translator: "deepl.DeepLClient | None",
     cache: TranslationCache,
     dry_run: bool,
     formality: str,
@@ -648,7 +648,7 @@ def translate_language(
         else:
             cached = cache.get(job.lang_code, en_val)
             new_val = cached if cached is not None else translation_lookup.get(en_val, en_val)
-            
+
         is_identical = new_val == en_val
 
         if dry_run:
@@ -733,7 +733,7 @@ def main() -> None:
             sys.exit(1)
     cache = TranslationCache(cache_path)
 
-    translator = deepl.Translator(args.api_key) if args.api_key else None
+    translator = deepl.DeepLClient(args.api_key) if args.api_key else None
 
     # --- Gather phase: figure out exactly what would be billed, before any
     #     API call is made. ---
@@ -766,11 +766,9 @@ def main() -> None:
 
         try:
             usage = translator.get_usage()
-            if usage.character.valid:
-                # .valid confirms both are non-None; the explicit int(...)
-                # makes that narrowing visible to the type checker too.
-                count = int(usage.character.count)  # type: ignore[arg-type]
-                limit = int(usage.character.limit)  # type: ignore[arg-type]
+            if usage.character is not None:
+                count = usage.character.count
+                limit = usage.character.limit
                 remaining = limit - count
                 print(f"  DeepL account usage: {count}/{limit} characters this period ({remaining} remaining).")
                 if total_new_chars > remaining and not args.force:
