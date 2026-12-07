@@ -7,6 +7,7 @@ import pytest
 from sigenergy2mqtt.common import ConsumptionMethod
 from sigenergy2mqtt.config import Config, _swap_active_config
 from sigenergy2mqtt.sensors.base import AvailabilityMixin, DiscoveryKeys, Sensor
+from sigenergy2mqtt.sensors.base.sanity_check import SanityCheckException
 from sigenergy2mqtt.sensors.plant.derived import PlantConsumedPower
 from sigenergy2mqtt.sensors.plant.read_only import EMSWorkMode, SystemTimeZone
 from sigenergy2mqtt.sensors.plant.read_write import (
@@ -150,6 +151,30 @@ class TestPlantReadWrite:
             sensor.mark_successful_read()
             sensor.set_latest_state(3)
         assert sensor.effective_mode == 3
+
+    @pytest.mark.asyncio
+    async def test_remote_ems_control_mode_written_mode_survives_rejected_read(self, mock_config):
+        mock_config.repeated_state_publish_interval = -1
+        availability = MagicMock(spec=AvailabilityMixin)
+        sensor = RemoteEMSControlMode(plant_index=0, remote_ems=availability)
+        sensor.mark_successful_read()
+        sensor.set_latest_state(2)
+
+        with patch("sigenergy2mqtt.sensors.base.SelectSensor._write_value", new=AsyncMock(return_value=True)):
+            assert await sensor._write_value(MagicMock(), MagicMock(), 0, "topic", MagicMock()) is True
+        assert sensor.effective_mode == 0
+
+        # A read rejected by the sanity check does not discard the written mode
+        sensor.mark_successful_read()
+        with pytest.raises(SanityCheckException):
+            sensor.set_latest_state(65535)
+        assert sensor.latest_raw_state == 2
+        assert sensor.effective_mode == 0
+
+        # An accepted read expires it, even a repeated read whose publication is suppressed
+        sensor.mark_successful_read()
+        assert sensor.set_latest_state(2) is False
+        assert sensor.effective_mode == 2
 
     @pytest.mark.asyncio
     async def test_remote_ems_control_mode_write_before_first_read(self, mock_config):

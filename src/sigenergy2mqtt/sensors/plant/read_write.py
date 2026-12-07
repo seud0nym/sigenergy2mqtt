@@ -629,7 +629,7 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
             ],
             protocol_version=ProtocolVersion.V1_8,
         )
-        self._written_mode: tuple[int, int] | None = None  # (update_generation at time of write, mode)
+        self._written_mode: tuple[object, int] | None = None  # (latest accepted state entry at time of write, mode)
 
     def clean_state(self, mqtt_client: mqtt.Client) -> None:
         """Clean up published sensor state."""
@@ -681,16 +681,19 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
             # Remember the written mode so that dependent sensors (e.g. the PCS adjustment target values) validate
             # against it rather than waiting for the next scan. This is kept apart from the state history so that
             # it does not affect repeated-state suppression or publication of the next read.
-            self._written_mode = (self.update_generation, value)
+            self._written_mode = (self._states[-1] if self._states else None, value)
         return result
 
     @property
     def effective_mode(self) -> Any:
-        """The most recently known mode: the last successfully written mode until the next successful read, otherwise the last read.
+        """The most recently known mode: the last successfully written mode until the next accepted read, otherwise the last read.
 
-        Read order is tracked by update_generation rather than wall-clock time so that a clock adjustment cannot resurrect a stale written mode.
+        Every read that passes the sanity check (including repeats whose publication is suppressed) appends a new entry to the state
+        history, so the written mode expires when the latest entry is no longer the one recorded at the time of the write. This follows
+        read order rather than wall-clock time, and a read rejected by the sanity check does not discard the written mode.
         """
-        if self._written_mode is not None and self._written_mode[0] == self.update_generation:
+        latest_entry = self._states[-1] if self._states else None
+        if self._written_mode is not None and self._written_mode[0] is latest_entry:
             return self._written_mode[1]
         return self.latest_raw_state
 
