@@ -1002,6 +1002,10 @@ def test_clean_discovery_clears_children_before_parent_attribute_cleanup(device)
         call.args[0].endswith("/device/uid_child_clean/availability") and call.args[1] == b""
         for call in mqtt_client.publish.call_args_list
     )
+    assert any(
+        call.args[0].endswith("/device/uid_child_clean/config") and call.args[1] == b""
+        for call in mqtt_client.publish.call_args_list
+    )
 
 
 @pytest.mark.asyncio
@@ -1016,6 +1020,10 @@ async def test_clean_discovery_async_clears_children_before_parent_attribute_cle
 
     assert any(
         call.args[0].endswith("/device/uid_child_clean_async/availability") and call.args[1] == b""
+        for call in mqtt_client.publish.call_args_list
+    )
+    assert any(
+        call.args[0].endswith("/device/uid_child_clean_async/config") and call.args[1] == b""
         for call in mqtt_client.publish.call_args_list
     )
 
@@ -1042,6 +1050,7 @@ async def test_clean_discovery_clears_siblings_before_child_attribute_failure(de
     }
     assert any(topic.endswith("/device/uid_child_first/availability") for topic in cleared_topics)
     assert any(topic.endswith("/device/uid_child_second/availability") for topic in cleared_topics)
+    assert any(topic.endswith("/device/uid_child_second/config") for topic in cleared_topics)
 
 
 # ===========================================================================
