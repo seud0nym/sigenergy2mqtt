@@ -6,10 +6,12 @@
 ### Added
 
 - Added the undocumented Inverter Running State 9 (Dormancy), reported when the battery is depleted and there is no PV (#374)
+- Added a Send Report button, with Report Period (Yesterday, Last Week, Last Month or Last Year) and Report Type (Energy or Power) selects, to the Cloud API Sigenergy Cloud device. It asks Sigenergy to email the statistics report for the last complete period, as the mySigen app does, so reports can be emailed automatically by a Home Assistant automation. Reports go to the new `cloud.report-email` option, or the cloud username
 
 ### Changed
 
 - Updated pycryptodome from 4.5.0 to 4.7.0
+- Cloud API requests now identify as mySigen web app 4.4.0 (was 4.2.0) with current browser headers, and send a per-session `Sg-Session` identifier as the app does
 - `sanity-check-failures-increment` now defaults to `true`, so sensors that repeatedly fail their sanity check are disabled once they reach their `max-failures` threshold. Set it to `false` if excessive sanity check failures are causing sensors to be disabled (#374)
 
 ### Fixed

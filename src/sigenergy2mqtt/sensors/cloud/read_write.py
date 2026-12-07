@@ -6,7 +6,7 @@ import asyncio
 import logging
 import math
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any, cast
 
 from aiohttp import ClientError
@@ -20,6 +20,7 @@ from sigenergy2mqtt.cloud.exceptions import (
 from sigenergy2mqtt.cloud.models import InstantControlMode as Mode
 from sigenergy2mqtt.cloud.models import InstantControlStatus, InstantOverrideCommand
 from sigenergy2mqtt.cloud.port import CloudControlPort
+from sigenergy2mqtt.cloud.reports import ReportPeriod, ReportType, statistics_report
 from sigenergy2mqtt.cloud.vendor.solidfox.sigenergy_cloud import (
     UNLIMITED_POWER_KW,
     SigenergyCloudClient,
@@ -234,8 +235,13 @@ class _BatteryPowerLimitSnapshot:
         return self._payload
 
 
-class _InstantControlSetting(CloudReadWriteSensor):
-    _control_switch: InstantControlSwitch | None = None
+class _PublishOnWriteSetting(CloudReadWriteSensor):
+    """A setting held locally until another control uses it.
+
+    A new value is published as soon as it is written, rather than at the next
+    scan, so that Home Assistant scripts can confirm the value before using it.
+    """
+
     _pending_value: Any = None
 
     async def _write_value(self, transport: Any, mqtt_client: Client, value: float | str, source: str, handler: Any) -> bool:
@@ -259,6 +265,14 @@ class _InstantControlSetting(CloudReadWriteSensor):
                     if history and history[-1] is not last:
                         history.pop()
                 self.force_publish = True
+        return result
+
+
+class _InstantControlSetting(_PublishOnWriteSetting):
+    _control_switch: InstantControlSwitch | None = None
+
+    async def _write_value(self, transport: Any, mqtt_client: Client, value: float | str, source: str, handler: Any) -> bool:
+        result = await super()._write_value(transport, mqtt_client, value, source, handler)
         switch = self._control_switch
         if switch is not None:
             switch._publish_control_availability(mqtt_client)
@@ -1067,4 +1081,148 @@ class GatewayGridConnectionControl(CloudWriteOnlySensor):
         except CloudControlRateLimitedError as exc:
             logger.warning(f"{self.log_identity} dropping {payload}: {exc}")
             return False
+        return True
+
+
+class _ReportSetting(SelectSensorMixin, _PublishOnWriteSetting):
+    """A statistics report option, held locally and never read from the cloud."""
+
+    def __init__(self, plant_index: int, station_id: str, key: str, name: str, icon: str, options: list[str], values: list[int], default: int) -> None:
+        object_id, unique_id = _identity(plant_index, station_id, key)
+        super().__init__(
+            availability_control_sensor=None,
+            name=name,
+            object_id=object_id,
+            unique_id=unique_id,
+            scan_interval=active_config.cloud.scan_interval,
+            options=options,
+            unit=None,
+            device_class=None,
+            state_class=None,
+            icon=icon,
+            gain=None,
+            precision=None,
+            protocol_version=ProtocolVersion.N_A,
+        )
+        self.monitorable = False
+        self._report_values = values
+        self._pending_value: int = values.index(default)
+        self[DiscoveryKeys.ENABLED_BY_DEFAULT] = True
+
+    @property
+    def selected(self) -> int:
+        """Return the API value of the selected option."""
+        return self._report_values[self._pending_value]
+
+    async def _update_internal_state(self, **kwargs) -> bool:
+        # The value is local, so a poll must not report the cloud as reachable
+        kwargs.pop("modbus_client", None)
+        self.mark_successful_read()
+        return self.set_latest_state(self._pending_value)
+
+    async def _read_cloud_state(self, port: CloudControlPort) -> int:
+        return self._pending_value
+
+    async def _write_cloud_value(self, port: CloudControlPort, value: float | str) -> bool:
+        index = int(value)
+        if not 0 <= index < len(self._report_values):
+            logger.warning(f"{self.log_identity} cannot select unknown option index {index}")
+            return False
+        self._pending_value = index
+        # State is recorded when published (see _PublishOnWriteSetting._write_value).
+        return True
+
+
+class StatisticsReportPeriod(_ReportSetting):
+    """Period covered by the next report sent with the Send Report button."""
+
+    def __init__(self, plant_index: int, station_id: str) -> None:
+        super().__init__(
+            plant_index,
+            station_id,
+            "statistics_report_period",
+            name="Report Period",
+            icon="mdi:calendar-range",
+            options=[
+                "Yesterday",  # 0
+                "Last Week",  # 1
+                "Last Month",  # 2
+                "Last Year",  # 3
+            ],
+            values=[ReportPeriod.DAY, ReportPeriod.WEEK, ReportPeriod.MONTH, ReportPeriod.YEAR],
+            default=ReportPeriod.DAY,
+        )
+
+
+class StatisticsReportType(_ReportSetting):
+    """Content of the next report sent with the Send Report button."""
+
+    def __init__(self, plant_index: int, station_id: str) -> None:
+        super().__init__(
+            plant_index,
+            station_id,
+            "statistics_report_type",
+            name="Report Type",
+            icon="mdi:file-chart-outline",
+            options=[
+                "Energy",  # 0
+                "Power",  # 1
+            ],
+            values=[ReportType.ENERGY, ReportType.POWER],
+            default=ReportType.ENERGY,
+        )
+
+
+class SendStatisticsReport(CloudWriteOnlySensor):
+    """Button asking the cloud to email a statistics report.
+
+    The report covers the last complete period chosen with Report Period
+    (yesterday, or the previous week, month or year), and contains the
+    Report Type. It is sent to ``cloud.report-email``, or the cloud username.
+    """
+
+    def __init__(self, plant_index: int, station_id: str, period: StatisticsReportPeriod, report_type: StatisticsReportType) -> None:
+        object_id, unique_id = _identity(plant_index, station_id, "statistics_report")
+        super().__init__(
+            name="Statistics Report",
+            object_id=object_id,
+            unique_id=unique_id,
+            unit=None,
+            device_class=None,
+            state_class=None,
+            icon=None,
+            gain=None,
+            precision=None,
+            protocol_version=ProtocolVersion.N_A,
+            name_off="",  # a single button
+            name_on="Send Report",
+            icon_on="mdi:email-fast-outline",
+            payload_off="none",
+            payload_on="send",
+        )
+        self._period = period
+        self._report_type = report_type
+
+    def get_attributes(self) -> dict[str, float | int | str]:
+        attributes = super().get_attributes()
+        attributes["comment"] = "Valid values: send. Emails the report chosen by Report Period and Report Type."
+        return attributes
+
+    async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
+        if raw_value != self._values["on"]:
+            logger.error(f"{self.log_identity} Invalid value '{raw_value}': Must be '{self._payloads['on']}'")
+            return False
+        return True
+
+    async def _write_cloud_value(self, port: CloudControlPort, value: float | str) -> bool:
+        email = active_config.cloud.report_recipient
+        if not email:
+            logger.error(f"{self.log_identity} cannot send report: no email address is configured")
+            return False
+        report = statistics_report(ReportPeriod(self._period.selected), ReportType(self._report_type.selected), email, date.today())
+        description = f"{ReportType(report.query_type).name.lower()} report for {report.start_date:%Y-%m-%d} to {report.end_date:%Y-%m-%d}"
+        if not await port.send_statistics_report(report):
+            logger.warning(f"{self.log_identity} cloud did not accept the request for the {description}")
+            return False
+        logger.info(f"{self.log_identity} requested the {description} be emailed to {email}")
         return True

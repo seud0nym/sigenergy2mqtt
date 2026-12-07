@@ -26,6 +26,7 @@ from sigenergy2mqtt.cloud.models import (
     Capabilities,
     InstantControlStatus,
     InstantOverrideCommand,
+    StatisticsReport,
 )
 from sigenergy2mqtt.cloud.port import CloudControlPort
 from sigenergy2mqtt.cloud.vendor.solidfox.sigenergy_cloud import SigenergyCloudClient
@@ -274,6 +275,9 @@ class DummyCloudControlPort(CloudControlPort):
 
     async def set_gateway_off_grid(self, off_grid: bool) -> dict[str, Any]:
         return {"code": 0, "msg": "success", "data": 0}
+
+    async def send_statistics_report(self, report: StatisticsReport) -> bool:
+        return True
 
     async def device_dynamic_info(self, device_type: int, sn_code: str) -> dict[str, Any]:
         return self._server.device_dynamic_info.get(device_type, {})

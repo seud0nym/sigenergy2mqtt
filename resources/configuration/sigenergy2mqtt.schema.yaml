@@ -80,6 +80,10 @@ properties:
         description: "Discover inverter devices exposed by the Sigenergy cloud."
         type: boolean
         default: false
+      report-email:
+        description: "The email address that statistics reports are sent to. Defaults to the username."
+        type: string
+        default: ""
       log-level:
         oneOf:
           - type: string

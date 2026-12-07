@@ -33,7 +33,10 @@ from sigenergy2mqtt.sensors.cloud.read_write import (
     InstantControlMode,
     InstantControlSwitch,
     OperationalMode,
+    SendStatisticsReport,
     SolarPowerLimit,
+    StatisticsReportPeriod,
+    StatisticsReportType,
 )
 
 
@@ -52,6 +55,7 @@ class FakeCloudControlPort:
         self.command = None
         self.clear_instant_override = AsyncMock(side_effect=self._clear)
         self.device_list = AsyncMock()
+        self.send_statistics_report = AsyncMock(return_value=True)
         self.device_dynamic_info = AsyncMock()
         self.device_static_info = AsyncMock()
         self.battery_pack_merge_info = AsyncMock()
@@ -139,6 +143,9 @@ def test_cloud_control_device_registers_normal_mqtt_entities() -> None:
         BatteryChargePowerLimit,
         BatteryDischargePowerLimit,
         BatteryExportLimitation,
+        StatisticsReportPeriod,
+        StatisticsReportType,
+        SendStatisticsReport,
     ]
     assert sensors[0][DiscoveryKeys.PLATFORM] == "switch"
     assert sensors[1][DiscoveryKeys.PLATFORM] == "select"
@@ -146,6 +153,9 @@ def test_cloud_control_device_registers_normal_mqtt_entities() -> None:
     assert sensors[3][DiscoveryKeys.PLATFORM] == "select"
     assert all(sensor[DiscoveryKeys.PLATFORM] == "number" for sensor in sensors[4:10])
     assert sensors[10][DiscoveryKeys.PLATFORM] == "switch"
+    assert sensors[11][DiscoveryKeys.PLATFORM] == "select"
+    assert sensors[12][DiscoveryKeys.PLATFORM] == "select"
+    assert sensors[13][DiscoveryKeys.PLATFORM] == "button"
     assert device.protocol_version is ProtocolVersion.N_A
     assert device.name == "Sigenergy Cloud"
     assert device["model"] == "Test Cloud"

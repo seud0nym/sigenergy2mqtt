@@ -2186,6 +2186,11 @@ class:
     attributes:
       source: Modbus 寄存器 {address}
       source_range: Modbus 寄存器 {start}-{end}
+  SendStatisticsReport:
+    attributes:
+      comment: 'Valid values: send. Emails the report chosen by Report Period and Report Type.'
+    name: Statistics Report
+    name_on: Send Report
   SettingsService:
     name: Sigenergy2MQTT 运行时配置
   ShutdownTime:
@@ -2244,6 +2249,18 @@ class:
       source: Modbus 寄存器 {address}
       source_range: Modbus 寄存器 {start}-{end}
     name: 混合逆变器
+  StatisticsReportPeriod:
+    name: Report Period
+    options:
+      '0': Yesterday
+      '1': Last Week
+      '2': Last Month
+      '3': Last Year
+  StatisticsReportType:
+    name: Report Type
+    options:
+      '0': Energy
+      '1': Power
   SwitchSensor:
     attributes:
       source: Modbus 寄存器 {address}
@@ -2320,6 +2337,8 @@ cli:
     help: 云服务的密码。
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "云服务的用户所在区域。必须为以下选项之一：'aus'、'eu'、'cn'、'apac'、'us'。"
+  SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
+    help: The email address that statistics reports requested with the Send Report button are sent to. Defaults to the cloud username.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: 云服务的用户名。
   SIGENERGY2MQTT_CONFIG:

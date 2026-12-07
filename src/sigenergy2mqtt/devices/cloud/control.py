@@ -18,8 +18,11 @@ from sigenergy2mqtt.sensors.cloud.read_write import (
     InstantControlMode,
     InstantControlSwitch,
     OperationalMode,
+    SendStatisticsReport,
     SitePvSurplusPriority,
     SolarPowerLimit,
+    StatisticsReportPeriod,
+    StatisticsReportType,
 )
 
 from .dc_charger import CloudDcCharger
@@ -83,6 +86,12 @@ class CloudControl(Device):
                 self._add_sensor(SitePvSurplusPriority(plant_index, station_id, discovery.surplus_pv_devices))
             except ValueError as exc:
                 logger.warning("Cloud Site PV Surplus Priority sensor disabled: %s", exc)
+
+        report_period = StatisticsReportPeriod(plant_index, station_id)
+        report_type = StatisticsReportType(plant_index, station_id)
+        self._add_sensor(report_period)
+        self._add_sensor(report_type)
+        self._add_sensor(SendStatisticsReport(plant_index, station_id, report_period, report_type))
 
         for build_child in _CHILD_BUILDERS:
             if (child := build_child(plant_index, station_id, discovery)) is not None:

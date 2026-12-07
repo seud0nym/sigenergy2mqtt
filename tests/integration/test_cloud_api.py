@@ -3,13 +3,14 @@
 import asyncio
 import socket
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from pymodbus.client import AsyncModbusTcpClient
 
 from sigenergy2mqtt.cloud.models import InstantControlMode, InstantOverrideCommand
 from sigenergy2mqtt.cloud.mysigen_adapter import MySigenCloudAdapter
+from sigenergy2mqtt.cloud.reports import ReportPeriod, ReportType, statistics_report
 from sigenergy2mqtt.common import Constants
 from sigenergy2mqtt.config import Config, _swap_active_config
 from sigenergy2mqtt.sensors.plant.read_only import GridStatus
@@ -71,6 +72,10 @@ async def test_mysigen_cloud_adapter_against_test_server(
             assert refreshed_tokens is not None
             assert refreshed_tokens.access_token != initial_access_token
             assert status.enabled is False
+
+            # The real client must satisfy the test server's report request validation.
+            report = statistics_report(ReportPeriod.MONTH, ReportType.ENERGY, "owner@example.com", date(2026, 12, 8))
+            assert await adapter.send_statistics_report(report) is True
 
             # The real client must satisfy the test server's request validation.
             gateway_status = await adapter.gateway_status()

@@ -942,6 +942,14 @@ def get_parser() -> argparse.ArgumentParser:
         help="Discover cloud inverter devices and expose their sensors. Disabled by default.",
     )
     parser.add_argument(
+        "--cloud-report-email",
+        nargs="?",
+        action="store",
+        dest=const.SIGENERGY2MQTT_CLOUD_REPORT_EMAIL,
+        default=os.getenv(const.SIGENERGY2MQTT_CLOUD_REPORT_EMAIL, None),
+        help="The email address that statistics reports requested with the Send Report button are sent to. Defaults to the cloud username.",
+    )
+    parser.add_argument(
         "--cloud-log-level",
         nargs="?",
         action="store",

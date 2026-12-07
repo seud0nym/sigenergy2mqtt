@@ -24,6 +24,7 @@ from .models import (
     InstantControlMode,
     InstantControlStatus,
     InstantOverrideCommand,
+    StatisticsReport,
 )
 from .vendor.solidfox.sigenergy_cloud import (
     MYSIGEN_APP_VERSION,
@@ -287,6 +288,25 @@ class MySigenCloudAdapter:
             reject_api_errors=True,
             operation_name="set_gateway_off_grid",
             wait_for_rate_limit=False,
+        )
+
+    async def send_statistics_report(self, report: StatisticsReport) -> bool:
+        """Ask the cloud to email a station statistics report.
+
+        Returns whether the cloud accepted the request.
+        """
+        return await self._cloud_operation(
+            lambda: self._client.send_statistics_report(
+                email=report.email,
+                start_date=report.start_date,
+                end_date=report.end_date,
+                date_flag=report.date_flag,
+                query_type=report.query_type,
+                keys=report.keys,
+                titles=report.titles,
+            ),
+            reject_api_errors=True,
+            operation_name="send_statistics_report",
         )
 
     async def device_dynamic_info(self, device_type: int, sn_code: str) -> dict[str, Any]:

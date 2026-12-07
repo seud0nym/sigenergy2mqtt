@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import logging
+from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
@@ -846,6 +847,54 @@ class SigenergyCloudClient:
             station_query=True,
             params={"current": page, "size": page_size},
         )
+
+    async def send_statistics_report(
+        self,
+        *,
+        email: str,
+        start_date: date,
+        end_date: date,
+        date_flag: int,
+        query_type: int,
+        keys: Sequence[str],
+        titles: Sequence[str],
+    ) -> bool:
+        """Ask mySigen to email a station statistics report.
+
+        sigenergy2mqtt: captured from the mySigen app's report export. The
+        report is built and emailed by the cloud; the response only says
+        whether the request was accepted.
+
+        Args:
+            email: Address the report is sent to.
+            start_date: First day of the report (inclusive).
+            end_date: Last day of the report (inclusive).
+            date_flag: Period: 0=Hour, 1=Day, 2=Week, 3=Month, 4=Year, 5=Lifetime.
+            query_type: 1 for power (kW) series, 2 for energy (kWh) totals.
+            keys: Series to include, e.g. ``solarEnergy``.
+            titles: Column headings: ``Date`` followed by one per key.
+        """
+        if not keys:
+            raise ValueError("at least one statistics key is required")
+        if len(titles) != len(keys) + 1:
+            raise ValueError("titles must contain a Date heading followed by one heading per key")
+        if end_date < start_date:
+            raise ValueError("end_date must not be before start_date")
+        data = await self._data(
+            "POST",
+            "data-process/station/data/send/statistics/data/new",
+            json={
+                "stationId": self._station_id_int(),
+                "startDate": start_date.strftime("%Y%m%d"),
+                "endDate": end_date.strftime("%Y%m%d"),
+                "email": email,
+                "titles": list(titles),
+                "dateFlag": str(date_flag),
+                "key": list(keys),
+                "queryType": query_type,
+            },
+        )
+        return data is True
 
     async def aio_serials(self) -> list[str]:
         """Return all-in-one (SigenStor stack) serial numbers for the station."""

@@ -124,6 +124,11 @@ cloud:
     #   default: false
     #   description:  Discover inverter devices exposed by the Sigenergy cloud.
     discover-inverters: false
+    # report-email
+    #   default: ""
+    #   description:  The email address that statistics reports requested with the
+    #                 Send Report button are sent to. Defaults to the username.
+    report-email: ""
     # log-level
     #   default: "WARNING"
     #   description:  The log level for the cloud service. Must be one of:
