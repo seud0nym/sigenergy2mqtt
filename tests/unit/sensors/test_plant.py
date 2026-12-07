@@ -143,6 +143,19 @@ class TestPlantReadWrite:
             assert await sensor._write_value(MagicMock(), MagicMock(), 1, "topic", MagicMock()) is False
         assert sensor.latest_raw_state == 0
 
+    @pytest.mark.asyncio
+    async def test_remote_ems_control_mode_write_caches_state_before_first_read(self, mock_config):
+        availability = MagicMock(spec=AvailabilityMixin)
+        sensor = RemoteEMSControlMode(plant_index=0, remote_ems=availability)
+        assert sensor.latest_raw_state is None
+
+        with patch("sigenergy2mqtt.sensors.base.SelectSensor._write_value", new=AsyncMock(return_value=True)):
+            assert await sensor._write_value(MagicMock(), MagicMock(), 2, "topic", MagicMock()) is True
+        assert sensor.latest_raw_state == 2
+
+        target = ActivePowerFixedAdjustmentTargetValue(plant_index=0, remote_ems=availability, remote_ems_mode=sensor)
+        assert await target.value_is_valid(MagicMock(), 50) is False
+
     def test_max_charging_limit_configure_topics_without_remote_ems_mode(self, mock_config):
         mock_config.ems_mode_check = True
         remote_ems = MagicMock(spec=AvailabilityMixin)

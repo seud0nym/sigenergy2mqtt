@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import TYPE_CHECKING, Any, cast
 
 import paho.mqtt.client as mqtt
@@ -679,7 +680,10 @@ class RemoteEMSControlMode(SelectSensor, HybridInverter, PVInverter):
         if result and isinstance(value, int):
             # Update the cached mode immediately so that dependent sensors (e.g. the PCS adjustment target values)
             # validate against the newly written mode rather than waiting for the next scan.
-            self.latest_raw_state = value
+            if self.latest_raw_state is None and not self._states:
+                self._states.append((time.time(), value))
+            else:
+                self.latest_raw_state = value
         return result
 
     async def value_is_valid(self, transport: Any, raw_value: float | str) -> bool:
