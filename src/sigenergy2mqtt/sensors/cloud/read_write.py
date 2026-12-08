@@ -1234,5 +1234,5 @@ class SendStatisticsReport(CloudWriteOnlySensor):
         if not await port.send_statistics_report(report):
             logger.warning(f"{self.log_identity} cloud did not accept the request for the {description}")
             return False
-        logger.info(f"{self.log_identity} requested the {description} be emailed to {email}")
+        logger.info(f"{self.log_identity} requested the {description} be emailed to the report email address")
         return True

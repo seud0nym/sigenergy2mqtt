@@ -31,4 +31,17 @@ def test_report_email_is_read_from_the_environment(monkeypatch: pytest.MonkeyPat
     from sigenergy2mqtt.config.sources import EnvSettingsSource
 
     monkeypatch.setenv(const.SIGENERGY2MQTT_CLOUD_REPORT_EMAIL, "reports@example.com")
-    assert EnvSettingsSource(Settings)()["cloud"]["report_email"] == "reports@example.com"
+    assert EnvSettingsSource(Settings)()["cloud"]["report-email"] == "reports@example.com"
+
+
+def test_environment_overrides_an_empty_report_email_in_the_yaml_file(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    from sigenergy2mqtt.config import const
+    from sigenergy2mqtt.config.settings import Settings
+
+    config_file = tmp_path / "sigenergy2mqtt.yaml"
+    config_file.write_text('cloud:\n  username: delegate@example.com\n  password: secret\n  region: aus\n  report-email: ""\n')
+    monkeypatch.setenv(const.SIGENERGY2MQTT_CONFIG, str(config_file))
+    monkeypatch.setenv(const.SIGENERGY2MQTT_MODBUS_HOST, "127.0.0.1")
+    monkeypatch.setenv(const.SIGENERGY2MQTT_CLOUD_REPORT_EMAIL, "reports@example.com")
+
+    assert Settings().cloud.report_email == "reports@example.com"

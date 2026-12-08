@@ -283,7 +283,8 @@ class EnvSettingsSource(PydanticBaseSettingsSource):
         _set(cloud, "log_level", g(const.SIGENERGY2MQTT_CLOUD_LOG_LEVEL))
         _set(cloud, "scan_interval", _int(g(const.SIGENERGY2MQTT_SCAN_INTERVAL_CLOUD)))
         _set(cloud, "accept_unofficial_api_risk", _bool(g(const.SIGENERGY2MQTT_CLOUD_ACCEPT_UNOFFICIAL_API_RISK)))
-        _set(cloud, "report_email", g(const.SIGENERGY2MQTT_CLOUD_REPORT_EMAIL))
+        # The YAML key, so that this value replaces one from the configuration file rather than losing to it
+        _set(cloud, "report-email", g(const.SIGENERGY2MQTT_CLOUD_REPORT_EMAIL))
         _set(cloud, "testing_url", g(const.SIGENERGY2MQTT_CLOUD_TESTING_URL))
         if cloud:
             result["cloud"] = cloud
