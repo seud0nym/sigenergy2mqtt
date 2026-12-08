@@ -592,7 +592,9 @@ def test_monitor_service_respects_monitorable():
     svc = MonitorService([d])
     svc.subscribe(None, handler)
 
-    # Only s1 (monitorable=True) should be registered, s2 should be ignored
+    # Both topics are tracked (so the dashboard can show them), but only s1 counts towards health
     registered_topics = [t[1] for t in handler.registered]
     assert "topic/1" in registered_topics
-    assert "topic/2" not in registered_topics
+    assert "topic/2" in registered_topics
+    assert svc._is_health_relevant("topic/1")
+    assert not svc._is_health_relevant("topic/2")

@@ -43,6 +43,7 @@ CHARGE_MODE_LABELS: dict[int, str] = {
     3: "Sigen AI Mode",
 }
 
+
 def charge_mode_label(mode: int) -> str:
     return CHARGE_MODE_LABELS.get(mode, f"Mode {mode}")
 
@@ -388,7 +389,7 @@ class DcChargerV2xDischargeCutoffSoc(_DcChargeModeValue):
 
 
 class DcChargerCloudStartStop(CloudWriteOnlySensor):
-    """"Start Charging" and "Stop Charging" buttons sent through the mySigen cloud.
+    """ "Start Charging" and "Stop Charging" buttons sent through the mySigen cloud.
 
     These are the commands of the app's Start/Stop button. They are an alternative
     to the Modbus DC Charger Stop/Start buttons, which with some vehicles end the
@@ -624,6 +625,8 @@ class DcChargerPrimaryVehicle(_DcChargerVehicle):
             protocol_version=ProtocolVersion.N_A,
         )
         self._dc_init(sn, snapshot)
+        self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
     async def _read_cloud_state(self, port: CloudControlPort) -> str | None:
         vehicle = self.primary_vehicle(await self._snapshot.read(port))
@@ -652,6 +655,8 @@ class DcChargerPrimaryVehicleBatteryCapacity(_DcChargerVehicle):
             protocol_version=ProtocolVersion.N_A,
         )
         self._dc_init(sn, snapshot)
+        self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
     async def _read_cloud_state(self, port: CloudControlPort) -> float | None:
         vehicle = self.primary_vehicle(await self._snapshot.read(port))
@@ -746,6 +751,8 @@ class DcChargerVehicleSoc(_DcChargerSensorMixin, CloudSensor):
         )
         self._dc_init(sn, snapshot)
         self[DiscoveryKeys.ENABLED_BY_DEFAULT] = True
+        self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
     def get_attributes(self) -> dict[str, float | int | str]:
         attributes = super().get_attributes()

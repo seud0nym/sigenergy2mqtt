@@ -608,7 +608,7 @@ class MonitorService(Device):
         for d in self._devices:
             device = d.log_identity
             sensors = 0
-            for s in [sensor for sensor in d.get_all_sensors().values() if isinstance(sensor, (DerivedSensor, ReadableSensorMixin)) and sensor.publishable and sensor.monitorable]:
+            for s in [sensor for sensor in d.get_all_sensors().values() if isinstance(sensor, (DerivedSensor, ReadableSensorMixin)) and sensor.publishable]:  # non-monitorable sensors are still tracked for the dashboard; _is_health_relevant excludes them from overdue checks
                 sensor = s.log_identity
                 scan_interval = s.scan_interval if isinstance(s, ReadableSensorMixin) else max([src.scan_interval for src in s.bound_source_sensors if isinstance(src, ReadableSensorMixin)], default=600)
                 unit = s.unit
