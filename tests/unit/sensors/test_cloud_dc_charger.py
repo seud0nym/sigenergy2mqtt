@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from sigenergy2mqtt.cloud.exceptions import CloudControlRejectedError, CloudControlUnavailableError
+from sigenergy2mqtt.cloud.exceptions import CloudControlRateLimitedError, CloudControlRejectedError, CloudControlUnavailableError
 from sigenergy2mqtt.devices.cloud import (
     CloudControl,
     CloudDcCharger,
@@ -531,4 +531,13 @@ async def test_cloud_start_stop_reports_rejected_commands_and_a_missing_backend(
     port = _port()
     port.set_dc_charge_enabled.side_effect = CloudControlRejectedError("refused")
     assert await _press(_start_stop(), port, "start") is False
+    port.set_dc_charge_enabled.assert_awaited_once_with(True, dc_sn=SN)
     assert await _press(_start_stop(), None, "start") is False
+
+
+async def test_cloud_start_stop_drops_presses_during_a_cooldown(caplog) -> None:
+    port = _port()
+    port.set_dc_charge_enabled.side_effect = CloudControlRateLimitedError("cooling down", retry_after=60)
+    assert await _press(_start_stop(), port, "stop") is False
+    port.set_dc_charge_enabled.assert_awaited_once_with(False, dc_sn=SN)
+    assert "dropping stop" in caplog.text

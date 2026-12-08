@@ -12,7 +12,7 @@ import math
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
-from sigenergy2mqtt.cloud.exceptions import CloudControlUnavailableError
+from sigenergy2mqtt.cloud.exceptions import CloudControlRateLimitedError, CloudControlUnavailableError
 from sigenergy2mqtt.cloud.port import CloudControlPort
 from sigenergy2mqtt.common import (
     PERCENTAGE,
@@ -426,7 +426,13 @@ class DcChargerCloudStartStop(CloudWriteOnlySensor):
         return attributes
 
     async def _write_cloud_value(self, port: CloudControlPort, value: float | str) -> bool:
-        await port.set_dc_charge_enabled(int(value) == self._values["on"], dc_sn=self._sn)
+        start = int(value) == self._values["on"]
+        try:
+            # Not delayed by a cooldown: a late Start or Stop could surprise whoever pressed it
+            await port.set_dc_charge_enabled(start, dc_sn=self._sn)
+        except CloudControlRateLimitedError as exc:
+            logger.warning(f"{self.log_identity} dropping {self._payloads['on' if start else 'off']}: {exc}")
+            return False
         return True
 
 

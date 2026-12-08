@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from sigenergy2mqtt.cloud.exceptions import CloudControlRejectedError
+from sigenergy2mqtt.cloud.exceptions import CloudControlRateLimitedError, CloudControlRejectedError
 from sigenergy2mqtt.cloud.mysigen_adapter import MySigenCloudAdapter
 from sigenergy2mqtt.config import Config, _swap_active_config
 from sigenergy2mqtt.devices.cloud import (
@@ -114,6 +114,16 @@ async def test_dc_charge_start_stop_round_trips_through_adapter() -> None:
         with pytest.raises(CloudControlRejectedError):
             await adapter.set_dc_charge_enabled(False, dc_sn="OTHER")
         assert api.dc_status == 3
+
+
+async def test_dc_charge_start_stop_is_not_delayed_by_a_cooldown() -> None:
+    api = _api()
+    async with _adapter(api) as adapter:
+        await adapter.connect()
+        adapter._record_rate_limit()  # type: ignore[reportPrivateUsage]
+        with pytest.raises(CloudControlRateLimitedError):
+            await adapter.set_dc_charge_enabled(True, dc_sn=DC_CHARGER_SERIAL)
+        assert api.dc_status == 0
 
 
 async def test_dc_charge_start_stop_rejects_invalid_requests() -> None:
