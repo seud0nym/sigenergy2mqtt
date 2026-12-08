@@ -1270,6 +1270,7 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         qos: int = 0,
         retain: bool = False,
         timeout: float | None = 0.5,
+        wait: bool = True,
     ) -> bool:
         """Publish a message to MQTT.
 
@@ -1283,8 +1284,13 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
             timeout: The timeout in seconds to wait for the message to be
                      published. If None, it will never timeout. If negative,
                      it will not wait for the message to be published.
+            wait: If False, do not block waiting for a QoS 1/2 acknowledgement:
+                  a successful hand-off to paho (which redelivers QoS 1/2
+                  messages until acknowledged) counts as published. Use this
+                  for bulk publishes from the event loop, where waiting for each
+                  acknowledgement would stall every other task.
         Returns:
-            True if successfully published
+            True if successfully published (or queued, for qos=0 or wait=False)
 
 
         :raises ValueError: if the message was not queued due to the outgoing
@@ -1296,7 +1302,7 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
         message = mqtt_client.publish(topic, payload, qos=qos, retain=retain)
         # QoS 0 messages are fire-and-forget: a successful hand-off to the paho queue
         # (rc == 0) is all that can be known, so do not stall the event loop waiting.
-        queued_only = qos == 0 and timeout == 0.5 and message.rc == mqtt.MQTT_ERR_SUCCESS
+        queued_only = message.rc == mqtt.MQTT_ERR_SUCCESS and ((qos == 0 and timeout == 0.5) or not wait)
         if queued_only:
             if self.debug_logging:
                 logger.debug(f"{self.log_identity} Queued state={payload} to topic {topic} ({qos=} {retain=})")
@@ -1400,6 +1406,7 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
                 payload,
                 qos=1,
                 retain=True,
+                wait=False,
             )
         ):
             self.availability_state = payload
@@ -1464,6 +1471,7 @@ class Sensor(SensorDebuggingMixin, dict[str, SensorAttribute], abc.ABC):
             attributes_json,
             qos=1,
             retain=True,
+            wait=False,
         )
 
         self._attributes_published = True

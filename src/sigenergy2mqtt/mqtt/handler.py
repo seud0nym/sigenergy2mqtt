@@ -505,12 +505,15 @@ class MqttHandler:
 
         until = time.time() + seconds
         logger.debug(f"{prefix} waiting up to {seconds}s for {method.__name__} to be acknowledged (MID={info.mid} client_id={self.client_id})")
+        # Check for the acknowledgement before the deadline: an acknowledgement that arrived
+        # during the final sleep (or while the event loop was busy elsewhere) is not a timeout.
         while not responded:
+            remaining = until - time.time()
+            if remaining <= 0:
+                logger.warning(f"{prefix} no acknowledgement of {method.__name__} received?? (client_id={self.client_id})")
+                break
             try:
-                await asyncio.sleep(0.5)
-                if time.time() >= until:
-                    logger.warning(f"{prefix} no acknowledgement of {method.__name__} received?? (client_id={self.client_id})")
-                    break
+                await asyncio.sleep(min(0.5, remaining))
             except asyncio.CancelledError:
                 logger.debug(f"{prefix} sleep interrupted before acknowledgement of {method.__name__} received (client_id={self.client_id})")
                 break

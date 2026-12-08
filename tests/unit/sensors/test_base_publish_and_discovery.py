@@ -902,3 +902,38 @@ def test_publish_failure_during_mqtt_outage_is_debug(caplog):
         assert s._publish_message(mqtt, "t/state", "1", timeout=-1) is False
     failed = [r.levelno for r in caplog.records if "Failed to publish" in r.getMessage()]
     assert failed == [logging.WARNING, logging.DEBUG]
+
+
+def test_publish_message_without_wait_does_not_block_for_acknowledgement():
+    s = _make_sensor(uid_suffix="no_wait_publish")
+    mqtt = MagicMock()
+    mqtt.publish.return_value.rc = 0  # MQTT_ERR_SUCCESS
+    mqtt.publish.return_value.is_published.return_value = False
+
+    assert s._publish_message(mqtt, "t/attributes", "{}", qos=1, retain=True, wait=False) is True
+    mqtt.publish.return_value.wait_for_publish.assert_not_called()
+
+
+def test_publish_message_without_wait_reports_failure_when_not_queued(caplog):
+    s = _make_sensor(uid_suffix="no_wait_publish_fail")
+    mqtt = MagicMock()
+    mqtt.publish.return_value.rc = 4  # MQTT_ERR_NO_CONN
+    mqtt.publish.return_value.is_published.return_value = False
+
+    with caplog.at_level(logging.WARNING):
+        assert s._publish_message(mqtt, "t/attributes", "{}", qos=1, retain=True, wait=False) is False
+    assert "Failed to publish" in caplog.text
+
+
+def test_publish_availability_does_not_block_for_acknowledgement():
+    s = _make_sensor(uid_suffix="no_wait_availability")
+    s.availability_topic = "t/availability"
+    mqtt = MagicMock()
+    mqtt.publish.return_value.rc = 0
+    mqtt.publish.return_value.is_published.return_value = False
+
+    s.publish_availability(mqtt, "online", force=True)
+
+    mqtt.publish.assert_called_once_with("t/availability", "online", qos=1, retain=True)
+    mqtt.publish.return_value.wait_for_publish.assert_not_called()
+    assert s.availability_state == "online"

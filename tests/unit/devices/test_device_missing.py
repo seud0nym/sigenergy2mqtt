@@ -206,6 +206,24 @@ def test_device_subscribe(device):
     handler.register.assert_any_call(mqtt_client, "obs/o1", observable.notify)
 
 
+def test_child_device_does_not_handle_ha_status(device):
+    """Only the top-level device handles HA status: its handler republishes its children too."""
+    handler = MagicMock()
+    mqtt_client = MagicMock()
+
+    child = Device("Child", 0, "child_uid", "mf", "model", ProtocolVersion.V1_8)
+    child._add_sensor(DummyReadable("s_child", publishable=True))
+    device._add_child_device(child)
+    grandchild = Device("Grandchild", 0, "grandchild_uid", "mf", "model", ProtocolVersion.V1_8)
+    grandchild._add_sensor(DummyReadable("s_grandchild", publishable=True))
+    child._add_child_device(grandchild)
+
+    device.subscribe(mqtt_client, handler)
+
+    status_handlers = [c.args[2] for c in handler.register.call_args_list if c.args[1] == "homeassistant/status"]
+    assert status_handlers == [device.on_ha_state_change]
+
+
 @pytest.mark.asyncio
 async def test_device_on_ha_state_change(device):
     mqtt_client = MagicMock()

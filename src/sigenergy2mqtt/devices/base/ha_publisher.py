@@ -113,7 +113,7 @@ class HaPublisherMixin(abc.ABC):
             logger.debug(f"{self.log_identity} received online state from Home Assistant ({source=}): Republishing discovery and forcing republish of all sensors in {seconds:.1f}s")
             try:
                 await asyncio.sleep(seconds)  # https://www.home-assistant.io/integrations/mqtt/#birth-and-last-will-messages
-                await mqtt_handler.wait_for(2, self.name, self.publish_discovery_async, mqtt_client, clean=False)
+                await mqtt_handler.wait_for(5, self.name, self.publish_discovery_async, mqtt_client, clean=False)
                 for sensor in self.get_all_sensors(search_children=True).values():
                     await sensor.publish(mqtt_client, transport, republish=True)
                 return True
