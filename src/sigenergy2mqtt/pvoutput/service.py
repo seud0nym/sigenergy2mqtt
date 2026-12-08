@@ -78,13 +78,21 @@ class Service(Device):
 
     # region Device overrides
 
-    def publish_availability(self, mqtt_client: mqtt.Client, ha_state, qos=2) -> None:
+    def publish_availability(
+        self,
+        mqtt_client: mqtt.Client,
+        ha_state: bytes | str,
+        qos: int = 2,
+        *,
+        propagate: bool = True,
+    ) -> None:
         """No-op override: PVOutput services do not publish availability topics.
 
         Args:
             mqtt_client: MQTT client instance (unused).
             ha_state: Home Assistant availability state (unused).
             qos: MQTT QoS level (unused).
+            propagate: Whether to publish availability for child devices (unused).
         """
 
     def publish_discovery(self, mqtt_client: mqtt.Client, clean=False) -> mqtt.MQTTMessageInfo | None:
