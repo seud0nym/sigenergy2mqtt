@@ -543,6 +543,12 @@ class:
     name: 充電モード
   DcChargerChargingPower:
     name: 充電電力
+  DcChargerCloudStartStop:
+    attributes:
+      comment: '有効な値: start、stop。アプリの開始/停止ボタンと同様に、mySigen クラウド経由で送信されます。'
+    name: 充電
+    name_off: 充電停止
+    name_on: 充電開始
   DcChargerLifetimeChargedEnergy:
     name: 累積充電エネルギー量
   DcChargerMonthlyChargedEnergy:

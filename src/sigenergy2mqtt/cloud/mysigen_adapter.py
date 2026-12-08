@@ -553,6 +553,20 @@ class MySigenCloudAdapter:
             operation_name="set_dc_charge_mode",
         )
 
+    async def set_dc_charge_enabled(self, enabled: bool, *, dc_sn: str) -> dict[str, Any]:
+        """Start or stop charging, as the app's Start/Stop button does.
+
+        A cooldown raises :class:`CloudControlRateLimitedError` rather than delaying
+        the command, because charging that starts or stops long after the button
+        was pressed could surprise whoever pressed it.
+        """
+        return await self._cloud_operation(
+            lambda: self._client.set_dc_charge_enabled(enabled, dc_sn=dc_sn),
+            reject_api_errors=True,
+            operation_name="set_dc_charge_enabled",
+            wait_for_rate_limit=False,
+        )
+
     async def energy_profile_setting(self) -> dict[str, Any]:
         return await self._cloud_operation(self._client.energy_profile_setting)
 

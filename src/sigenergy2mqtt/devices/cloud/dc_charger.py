@@ -11,6 +11,7 @@ from sigenergy2mqtt.sensors.cloud.dc_charger import (
     DcChargerBatteryBoostCutoffSoc,
     DcChargerChargingMode,
     DcChargerChargingPower,
+    DcChargerCloudStartStop,
     DcChargerLifetimeChargedEnergy,
     DcChargerMonthlyChargedEnergy,
     DcChargerOcppLinkStatus,
@@ -65,6 +66,7 @@ class CloudDcCharger(Device):
             self._add_sensor(DcChargerBatteryBoostCutoffSoc(*ids, charger.soc_range, mode))
             self._add_sensor(DcChargerV2xDischargePowerLimit(*ids, mode))
             self._add_sensor(DcChargerV2xDischargeCutoffSoc(*ids, mode))
+        self._add_sensor(DcChargerCloudStartStop(*ids))
         self._add_sensor(DcChargerStatusCode(*ids))
         realtime = CloudResponseSnapshot(lambda port: port.dc_charge_realtime(sn))
         self._add_sensor(DcChargerSeccRunState(*ids, realtime))
