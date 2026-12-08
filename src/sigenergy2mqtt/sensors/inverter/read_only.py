@@ -1845,6 +1845,7 @@ class DCChargerVehicleBatteryVoltage(ReadOnlySensor, HybridInverter):
             protocol_version=ProtocolVersion.V1_8,
         )
         self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
 
 class DCChargerVehicleChargingCurrent(ReadOnlySensor, HybridInverter):
@@ -1870,6 +1871,7 @@ class DCChargerVehicleChargingCurrent(ReadOnlySensor, HybridInverter):
             protocol_version=ProtocolVersion.V1_8,
         )
         self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
 
 class DCChargerOutputPower(ReadOnlySensor, HybridInverter):
@@ -1919,6 +1921,7 @@ class DCChargerVehicleSoC(ReadOnlySensor, HybridInverter):
             protocol_version=ProtocolVersion.V1_8,
         )
         self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
 
 class DCChargerCurrentChargingCapacity(ReadOnlySensor, HybridInverter):

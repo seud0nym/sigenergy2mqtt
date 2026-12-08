@@ -626,6 +626,7 @@ class DcChargerPrimaryVehicle(_DcChargerVehicle):
         )
         self._dc_init(sn, snapshot)
         self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
     async def _read_cloud_state(self, port: CloudControlPort) -> str | None:
         vehicle = self.primary_vehicle(await self._snapshot.read(port))
@@ -655,6 +656,7 @@ class DcChargerPrimaryVehicleBatteryCapacity(_DcChargerVehicle):
         )
         self._dc_init(sn, snapshot)
         self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
     async def _read_cloud_state(self, port: CloudControlPort) -> float | None:
         vehicle = self.primary_vehicle(await self._snapshot.read(port))
@@ -750,6 +752,7 @@ class DcChargerVehicleSoc(_DcChargerSensorMixin, CloudSensor):
         self._dc_init(sn, snapshot)
         self[DiscoveryKeys.ENABLED_BY_DEFAULT] = True
         self.monitorable = False  # vehicle may not always be connected
+        self.apply_sensor_overrides()  # reapply so an explicit 'monitorable' override still wins
 
     def get_attributes(self) -> dict[str, float | int | str]:
         attributes = super().get_attributes()
