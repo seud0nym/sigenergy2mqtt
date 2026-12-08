@@ -1108,6 +1108,8 @@ class _ReportSetting(SelectSensorMixin, _PublishOnWriteSetting):
         self._report_values = values
         self._pending_value: int = values.index(default)
         self[DiscoveryKeys.ENABLED_BY_DEFAULT] = True
+        if not active_config.cloud.report_email:
+            self.publishable = False
 
     @property
     def selected(self) -> int:
@@ -1144,13 +1146,17 @@ class StatisticsReportPeriod(_ReportSetting):
             name="Report Period",
             icon="mdi:calendar-range",
             options=[
-                "Yesterday",  # 0
-                "Last Week",  # 1
-                "Last Month",  # 2
-                "Last Year",  # 3
+                "Today",  # 0
+                "Yesterday",  # 1
+                "This Week",  # 2
+                "Last Week",  # 3
+                "This Month",  # 4
+                "Last Month",  # 5
+                "This Year",  # 6
+                "Last Year",  # 7
             ],
-            values=[ReportPeriod.DAY, ReportPeriod.WEEK, ReportPeriod.MONTH, ReportPeriod.YEAR],
-            default=ReportPeriod.DAY,
+            values=list(ReportPeriod),
+            default=ReportPeriod.YESTERDAY,
         )
 
 
@@ -1176,9 +1182,11 @@ class StatisticsReportType(_ReportSetting):
 class SendStatisticsReport(CloudWriteOnlySensor):
     """Button asking the cloud to email a statistics report.
 
-    The report covers the last complete period chosen with Report Period
-    (yesterday, or the previous week, month or year), and contains the
-    Report Type. It is sent to ``cloud.report-email``, or the cloud username.
+    The report covers the Report Period: today (hourly), yesterday, the
+    current week, month or year to date, or the previous complete week,
+    month or year. It contains the Report Type, and is sent to
+    ``cloud.report-email``. The report controls are not published unless
+    that option is set.
     """
 
     def __init__(self, plant_index: int, station_id: str, period: StatisticsReportPeriod, report_type: StatisticsReportType) -> None:
@@ -1202,6 +1210,8 @@ class SendStatisticsReport(CloudWriteOnlySensor):
         )
         self._period = period
         self._report_type = report_type
+        if not active_config.cloud.report_email:
+            self.publishable = False
 
     def get_attributes(self) -> dict[str, float | int | str]:
         attributes = super().get_attributes()
@@ -1215,9 +1225,9 @@ class SendStatisticsReport(CloudWriteOnlySensor):
         return True
 
     async def _write_cloud_value(self, port: CloudControlPort, value: float | str) -> bool:
-        email = active_config.cloud.report_recipient
+        email = active_config.cloud.report_email
         if not email:
-            logger.error(f"{self.log_identity} cannot send report: no email address is configured")
+            logger.error(f"{self.log_identity} cannot send report: cloud report-email is not configured")
             return False
         report = statistics_report(ReportPeriod(self._period.selected), ReportType(self._report_type.selected), email, date.today())
         description = f"{ReportType(report.query_type).name.lower()} report for {report.start_date:%Y-%m-%d} to {report.end_date:%Y-%m-%d}"

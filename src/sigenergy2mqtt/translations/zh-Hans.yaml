@@ -2252,10 +2252,14 @@ class:
   StatisticsReportPeriod:
     name: Report Period
     options:
-      '0': Yesterday
-      '1': Last Week
-      '2': Last Month
-      '3': Last Year
+      '0': Today
+      '1': Yesterday
+      '2': This Week
+      '3': Last Week
+      '4': This Month
+      '5': Last Month
+      '6': This Year
+      '7': Last Year
   StatisticsReportType:
     name: Report Type
     options:
@@ -2338,7 +2342,7 @@ cli:
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "云服务的用户所在区域。必须为以下选项之一：'aus'、'eu'、'cn'、'apac'、'us'。"
   SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
-    help: The email address that statistics reports requested with the Send Report button are sent to. Defaults to the cloud username.
+    help: The email address that statistics reports requested with the Send Report button are sent to. The report controls are only published when this is set.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: 云服务的用户名。
   SIGENERGY2MQTT_CONFIG:

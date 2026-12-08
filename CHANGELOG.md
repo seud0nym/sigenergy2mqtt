@@ -6,7 +6,7 @@
 ### Added
 
 - Added the undocumented Inverter Running State 9 (Dormancy), reported when the battery is depleted and there is no PV (#374)
-- Added a Send Report button, with Report Period (Yesterday, Last Week, Last Month or Last Year) and Report Type (Energy or Power) selects, to the Cloud API Sigenergy Cloud device. It asks Sigenergy to email the statistics report for the last complete period, as the mySigen app does, so reports can be emailed automatically by a Home Assistant automation. Reports go to the new `cloud.report-email` option, or the cloud username
+- Added a Send Report button, with Report Period (Today, Yesterday, This/Last Week, This/Last Month or This/Last Year) and Report Type (Energy or Power) selects, to the Cloud API Sigenergy Cloud device. It asks Sigenergy to email the statistics report, as the mySigen app does, so reports can be emailed automatically by a Home Assistant automation. Reports go to the new `cloud.report-email` option, and the report controls are only published when it is set
 
 ### Changed
 

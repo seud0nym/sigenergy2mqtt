@@ -57,7 +57,7 @@ class CloudConfig(BaseModel):
     """Whether cloud inverter devices are discovered and exposed."""
 
     report_email: str = Field("", alias="report-email")
-    """The email address that statistics reports are sent to. Defaults to the username."""
+    """The email address that statistics reports are sent to. The report controls are only published when this is set."""
 
     @field_validator("report_email")
     @classmethod
@@ -102,12 +102,6 @@ class CloudConfig(BaseModel):
 
     accept_unofficial_api_risk: bool = Field(False, alias="accept-unofficial-api-risk")
     """Explicit opt-in required because this backend uses an unpublished API."""
-
-    @computed_field(exclude_if=lambda _: True)
-    @property
-    def report_recipient(self) -> str:
-        """Return the address statistics reports are emailed to."""
-        return self.report_email or self.username.strip()
 
     @computed_field(exclude_if=lambda _: True)
     @property

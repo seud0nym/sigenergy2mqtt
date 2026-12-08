@@ -947,7 +947,7 @@ def get_parser() -> argparse.ArgumentParser:
         action="store",
         dest=const.SIGENERGY2MQTT_CLOUD_REPORT_EMAIL,
         default=os.getenv(const.SIGENERGY2MQTT_CLOUD_REPORT_EMAIL, None),
-        help="The email address that statistics reports requested with the Send Report button are sent to. Defaults to the cloud username.",
+        help="The email address that statistics reports requested with the Send Report button are sent to. The report controls are only published when this is set.",
     )
     parser.add_argument(
         "--cloud-log-level",

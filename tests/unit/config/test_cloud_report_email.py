@@ -10,14 +10,13 @@ def _config(**kwargs) -> CloudConfig:
     return CloudConfig(username="delegate@example.com", password="secret", region="aus", **kwargs)  # pyright: ignore[reportCallIssue]
 
 
-def test_reports_go_to_the_username_by_default() -> None:
-    assert _config().report_recipient == "delegate@example.com"
+def test_report_email_is_unset_by_default() -> None:
+    assert _config().report_email == ""
 
 
 def test_report_email_overrides_the_username() -> None:
     config = CloudConfig.model_validate({"username": "delegate@example.com", "password": "secret", "region": "aus", "report-email": " reports@example.com "})
     assert config.report_email == "reports@example.com"
-    assert config.report_recipient == "reports@example.com"
 
 
 @pytest.mark.parametrize("value", ["reports", "a@b@c", "@example.com", "reports@", "re ports@example.com"])

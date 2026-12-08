@@ -81,7 +81,7 @@ properties:
         type: boolean
         default: false
       report-email:
-        description: "The email address that statistics reports are sent to. Defaults to the username."
+        description: "The email address that statistics reports are sent to. The report controls are only published when this is set."
         type: string
         default: ""
       log-level:

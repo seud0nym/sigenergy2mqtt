@@ -46,14 +46,18 @@ You can set the current values for daily accumulation sensors from the mySigen a
 
 ## Statistics Reports
 
-If Cloud API access is enabled, the `Sigenergy Cloud` device has a **Send Report** button that asks Sigenergy to email a statistics report, in the same way as requesting a report in the mySigen app. The report is sent to the [Report Email](../configuration/README.md#opt_cloud_report_email) address (by default, the cloud username).
+If Cloud API access is enabled and a [Report Email](../configuration/README.md#opt_cloud_report_email) address is configured, the `Sigenergy Cloud` device has a **Send Report** button that asks Sigenergy to email a statistics report to that address, in the same way as requesting a report in the mySigen app.
 
 Two selects choose the report:
 
-- **Report Period**: `Yesterday`, `Last Week` (Monday to Sunday), `Last Month` or `Last Year`. The report always covers the last *complete* period.
+- **Report Period**:
+  - `Today`: hourly figures for today so far.
+  - `Yesterday`.
+  - `This Week`, `This Month` or `This Year`: from the start of the current week (Monday), month or year to today.
+  - `Last Week` (Monday to Sunday), `Last Month` or `Last Year`: the previous complete period.
 - **Report Type**: `Energy` (solar, load, battery charge/discharge, grid import/export and third-party inverter energy, plus revenue) or `Power` (solar, load, battery, grid and third-party inverter power readings).
 
-The selects default to `Yesterday` and `Energy` each time `sigenergy2mqtt` starts. Only a daily report has been confirmed against the mySigen app so far.
+The selects default to `Yesterday` and `Energy` each time `sigenergy2mqtt` starts. Only the `Yesterday` report has been confirmed against the mySigen app so far.
 
 To have reports emailed automatically, use an automation that sets the selects, waits for them to show the new values, and then presses the button. For example, a daily energy report every morning, and a monthly summary on the 1st:
 

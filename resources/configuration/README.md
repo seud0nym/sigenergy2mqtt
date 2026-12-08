@@ -326,9 +326,9 @@ Usually leave this disabled because the cloud API does not at this time provide 
 <tr><td><small>MQTT</small></td><td><small><code>n/a</code></small></td></tr>
 <tr><td><small>HA</small></td><td><small><code>n/a</code></small></td></tr>
 </table>
-The email address that statistics reports are sent to when the **Send Report** button on the Sigenergy Cloud device is pressed. The default is the cloud [username](#opt_cloud_username).
+The email address that statistics reports are sent to when the **Send Report** button on the Sigenergy Cloud device is pressed. There is no default: the **Report Period**, **Report Type** and **Send Report** controls are only published when this option is set.
 
-The report is built and emailed by Sigenergy, in the same way as reports requested in the mySigen app. It covers the last complete period chosen with **Report Period** (yesterday, or the previous Monday to Sunday week, calendar month or calendar year), and contains the **Report Type** (energy totals with revenue, or power readings). See [Statistics Reports](../homeassistant/README.md#statistics-reports) for scheduling daily and monthly reports with Home Assistant.
+The report is built and emailed by Sigenergy, in the same way as reports requested in the mySigen app. It covers the **Report Period** (today, yesterday, this week, month or year to date, or the previous complete week, month or year), and contains the **Report Type** (energy totals with revenue, or power readings). See [Statistics Reports](../homeassistant/README.md#statistics-reports) for scheduling daily and monthly reports with Home Assistant.
 
 <a id="opt_cloud_accept_unofficial_api_risk"></a>
 ### Accept Unofficial API Risk

@@ -74,7 +74,7 @@ async def test_mysigen_cloud_adapter_against_test_server(
             assert status.enabled is False
 
             # The real client must satisfy the test server's report request validation.
-            report = statistics_report(ReportPeriod.MONTH, ReportType.ENERGY, "owner@example.com", date(2026, 12, 8))
+            report = statistics_report(ReportPeriod.LAST_MONTH, ReportType.ENERGY, "owner@example.com", date(2026, 12, 8))
             assert await adapter.send_statistics_report(report) is True
 
             # The real client must satisfy the test server's request validation.

@@ -7,6 +7,7 @@ import pytest
 
 from sigenergy2mqtt.cloud.exceptions import CloudControlRejectedError
 from sigenergy2mqtt.cloud.models import StatisticsReport
+from sigenergy2mqtt.cloud.reports import ReportPeriod, ReportType
 from sigenergy2mqtt.config import active_config
 from sigenergy2mqtt.config.models.cloud import CloudConfig
 from sigenergy2mqtt.sensors.base import CloudWriteOnlySensor, DiscoveryKeys
@@ -34,7 +35,7 @@ def _controls() -> tuple[StatisticsReportPeriod, StatisticsReportType, SendStati
 @pytest.fixture(autouse=True)
 def cloud_credentials():
     previous = active_config.cloud
-    active_config.cloud = CloudConfig(username="delegate@example.com", password="secret", region="aus", accept_unofficial_api_risk=True)  # pyright: ignore[reportCallIssue]
+    active_config.cloud = CloudConfig(username="delegate@example.com", password="secret", region="aus", accept_unofficial_api_risk=True, report_email="reports@example.com")  # pyright: ignore[reportCallIssue]
     yield
     active_config.cloud = previous
 
@@ -68,9 +69,25 @@ def test_send_report_is_a_single_cloud_button() -> None:
 def test_report_selects_default_to_yesterdays_energy_report() -> None:
     period, report_type, _ = _controls()
 
-    assert period[DiscoveryKeys.OPTIONS] == ["Yesterday", "Last Week", "Last Month", "Last Year"]
+    assert period[DiscoveryKeys.OPTIONS] == ["Today", "Yesterday", "This Week", "Last Week", "This Month", "Last Month", "This Year", "Last Year"]
     assert report_type[DiscoveryKeys.OPTIONS] == ["Energy", "Power"]
-    assert (period.selected, report_type.selected) == (1, 2)
+    assert (period.selected, report_type.selected) == (ReportPeriod.YESTERDAY, ReportType.ENERGY)
+
+
+def test_report_controls_are_published_only_when_report_email_is_set() -> None:
+    assert all(sensor.publishable for sensor in _controls())
+
+    active_config.cloud.report_email = ""
+    assert not any(sensor.publishable for sensor in _controls())
+
+
+async def test_press_without_report_email_sends_nothing() -> None:
+    _, _, button = _controls()
+    active_config.cloud.report_email = ""
+    port = FakeCloudControlPort()
+
+    assert await _press(button, port) is False
+    port.send_statistics_report.assert_not_awaited()
 
 
 async def test_pressing_the_button_requests_yesterdays_energy_report_by_default() -> None:
@@ -80,7 +97,7 @@ async def test_pressing_the_button_requests_yesterdays_energy_report_by_default(
     assert await _press(button, port) is True
 
     report = _sent(port)
-    assert report.email == "delegate@example.com"
+    assert report.email == "reports@example.com"
     assert (report.start_date, report.end_date) == (date(2026, 12, 7), date(2026, 12, 7))
     assert (report.date_flag, report.query_type) == (1, 2)
 
@@ -103,14 +120,25 @@ async def test_selected_period_and_type_are_used_and_published_immediately() -> 
     assert report.keys[0] == "solarPower"
 
 
-async def test_report_email_option_overrides_the_username() -> None:
-    active_config.cloud.report_email = "reports@example.com"
-    _, _, button = _controls()
+@pytest.mark.parametrize(
+    ("option", "start", "end", "date_flag"),
+    [
+        ("Today", date(2026, 12, 8), date(2026, 12, 8), 0),
+        ("This Week", date(2026, 12, 7), date(2026, 12, 8), 2),
+        ("This Month", date(2026, 12, 1), date(2026, 12, 8), 3),
+        ("This Year", date(2026, 1, 1), date(2026, 12, 8), 4),
+        ("Last Year", date(2025, 1, 1), date(2025, 12, 31), 4),
+    ],
+)
+async def test_each_period_option_sends_its_dates(option: str, start: date, end: date, date_flag: int) -> None:
+    period, _, button = _controls()
     port = FakeCloudControlPort()
 
+    assert await period.set_value(port, MagicMock(), option, period.command_topic, AsyncMock()) is True
     assert await _press(button, port) is True
 
-    assert _sent(port).email == "reports@example.com"
+    report = _sent(port)
+    assert (report.start_date, report.end_date, report.date_flag) == (start, end, date_flag)
 
 
 async def test_other_payloads_are_ignored() -> None:
@@ -139,4 +167,4 @@ async def test_polling_a_report_select_does_not_contact_or_vouch_for_the_cloud()
         assert await period._update_internal_state(modbus_client=port) is True
     tracker.assert_not_called()
     assert port.mock_calls == []
-    assert period.latest_raw_state == 0
+    assert period.latest_raw_state == ReportPeriod.YESTERDAY

@@ -127,7 +127,8 @@ cloud:
     # report-email
     #   default: ""
     #   description:  The email address that statistics reports requested with the
-    #                 Send Report button are sent to. Defaults to the username.
+    #                 Send Report button are sent to. The Report Period, Report Type
+    #                 and Send Report controls are only published when this is set.
     report-email: ""
     # log-level
     #   default: "WARNING"

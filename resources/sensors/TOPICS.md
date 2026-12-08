@@ -6710,8 +6710,8 @@ Cloud Control and child device topics are only published when the Cloud API acce
 <tr><td>Home&nbsp;Assistant&nbsp;State&nbsp;Topic</td><td>homeassistant/select/sigen_0_10000000000001/sigen_0_cloud_statistics_report_period/state</td></tr>
 <tr><td>Simplified&nbsp;State&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_statistics_report_period/state</td></tr>
 </td></tr>
-<tr><td>Options<br><br>(Number == Raw value)</td><td><ol start='0'><li value='0'>Yesterday</li><li value='1'>Last Week</li><li value='2'>Last Month</li><li value='3'>Last Year</li></ol></td></tr>
-<tr><td>Sanity&nbsp;Check</td><td>The value must be between 0  and 3  (0 ≦ raw value ≦ 3)</td></tr>
+<tr><td>Options<br><br>(Number == Raw value)</td><td><ol start='0'><li value='0'>Today</li><li value='1'>Yesterday</li><li value='2'>This Week</li><li value='3'>Last Week</li><li value='4'>This Month</li><li value='5'>Last Month</li><li value='6'>This Year</li><li value='7'>Last Year</li></ol></td></tr>
+<tr><td>Sanity&nbsp;Check</td><td>The value must be between 0  and 7  (0 ≦ raw value ≦ 7)</td></tr>
 </table>
 <h5><a id='sigen_0_10000000000001_statistics_report_type'>Report Type</a></h5>
 <table>
@@ -6833,7 +6833,7 @@ Cloud Control and child device topics are only published when the Cloud API acce
 <table>
 <tr><td>Home&nbsp;Assistant&nbsp;Update&nbsp;Topic</td><td>homeassistant/select/sigen_0_10000000000001/sigen_0_cloud_statistics_report_period/set</td></tr>
 <tr><td>Simplified&nbsp;Update&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_statistics_report_period/set</td></tr>
-<tr><td>Valid&nbsp;Values</td><td><ul><li value='0'>"Yesterday"</li><li value='1'>"Last Week"</li><li value='2'>"Last Month"</li><li value='3'>"Last Year"</li></ol></td></tr>
+<tr><td>Valid&nbsp;Values</td><td><ul><li value='0'>"Today"</li><li value='1'>"Yesterday"</li><li value='2'>"This Week"</li><li value='3'>"Last Week"</li><li value='4'>"This Month"</li><li value='5'>"Last Month"</li><li value='6'>"This Year"</li><li value='7'>"Last Year"</li></ol></td></tr>
 </table>
 <h5><a id='sigen_0_10000000000001_statistics_report_type_set'>Report Type
 </a></h5>

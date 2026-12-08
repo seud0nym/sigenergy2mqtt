@@ -556,8 +556,8 @@ options:
                         sensors. Disabled by default.
   --cloud-report-email [SIGENERGY2MQTT_CLOUD_REPORT_EMAIL]
                         The email address that statistics reports requested
-                        with the Send Report button are sent to. Defaults to
-                        the cloud username.
+                        with the Send Report button are sent to. The report
+                        controls are only published when this is set.
   --cloud-log-level [{DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                         Cloud subsystem log level. Valid values are: DEBUG,
                         INFO, WARNING, ERROR or CRITICAL. Default is INFO.
