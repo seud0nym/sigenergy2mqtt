@@ -2194,9 +2194,9 @@ class:
       source_range: Modbus-Register {start}-{end}
   SendStatisticsReport:
     attributes:
-      comment: 'Valid values: send. Emails the report chosen by Report Period and Report Type.'
-    name: Statistics Report
-    name_on: Send Report
+      comment: 'Gültige Werte: send. Versendet den unter „Berichtszeitraum“ und „Berichtstyp“ ausgewählten Bericht per E-Mail.'
+    name: Statistikbericht
+    name_on: Bericht senden
   SettingsService:
     name: Sigenergy2MQTT-Laufzeitkonfiguration
   ShutdownTime:
@@ -2256,21 +2256,21 @@ class:
       source_range: Modbus-Register {start}-{end}
     name: Hybrid-Wechselrichter
   StatisticsReportPeriod:
-    name: Report Period
+    name: Berichtszeitraum
     options:
-      '0': Today
-      '1': Yesterday
-      '2': This Week
-      '3': Last Week
-      '4': This Month
-      '5': Last Month
-      '6': This Year
-      '7': Last Year
+      '0': Heute
+      '1': Gestern
+      '2': Diese Woche
+      '3': Letzte Woche
+      '4': In diesem Monat
+      '5': Letzter Monat
+      '6': Dieses Jahr
+      '7': Letztes Jahr
   StatisticsReportType:
-    name: Report Type
+    name: Berichtstyp
     options:
-      '0': Energy
-      '1': Power
+      '0': Energie
+      '1': Leistung
   SwitchSensor:
     attributes:
       source: Modbus-Register {address}
@@ -2348,7 +2348,7 @@ cli:
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "Die Region des Benutzers für den Cloud-Dienst. Muss einer der folgenden Werte sein: „aus“, „eu“, „cn“, „apac“, „us“."
   SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
-    help: The email address that statistics reports requested with the Send Report button are sent to. The report controls are only published when this is set.
+    help: Die E-Mail-Adresse, an die die über die Schaltfläche „Bericht senden“ angeforderten Statistikberichte gesendet werden. Die Berichtssteuerelemente werden nur angezeigt, wenn diese Angabe gemacht wurde.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: Der Benutzername für den Cloud-Dienst.
   SIGENERGY2MQTT_CONFIG:

@@ -2194,9 +2194,9 @@ class:
       source_range: Modbus 寄存器 {start}-{end}
   SendStatisticsReport:
     attributes:
-      comment: 'Valid values: send. Emails the report chosen by Report Period and Report Type.'
-    name: Statistics Report
-    name_on: Send Report
+      comment: '有效值：send。通过电子邮件发送根据“报告周期”和“报告类型”选定的报告。'
+    name: 统计报告
+    name_on: 发送报告
   SettingsService:
     name: Sigenergy2MQTT 运行时配置
   ShutdownTime:
@@ -2256,21 +2256,21 @@ class:
       source_range: Modbus 寄存器 {start}-{end}
     name: 混合逆变器
   StatisticsReportPeriod:
-    name: Report Period
+    name: 报告周期
     options:
-      '0': Today
-      '1': Yesterday
-      '2': This Week
-      '3': Last Week
-      '4': This Month
-      '5': Last Month
-      '6': This Year
-      '7': Last Year
+      '0': 今天
+      '1': 昨天
+      '2': 本周
+      '3': 上周
+      '4': 本月
+      '5': 上个月
+      '6': 今年
+      '7': 去年
   StatisticsReportType:
-    name: Report Type
+    name: 报告类型
     options:
-      '0': Energy
-      '1': Power
+      '0': 能源
+      '1': 功率
   SwitchSensor:
     attributes:
       source: Modbus 寄存器 {address}
@@ -2348,7 +2348,7 @@ cli:
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "云服务的用户所在区域。必须为以下选项之一：'aus'、'eu'、'cn'、'apac'、'us'。"
   SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
-    help: The email address that statistics reports requested with the Send Report button are sent to. The report controls are only published when this is set.
+    help: 点击“发送报告”按钮时，统计报告将发送至此电子邮箱地址。只有设置此项后，报告控件才会显示。
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: 云服务的用户名。
   SIGENERGY2MQTT_CONFIG:

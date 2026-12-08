@@ -2194,9 +2194,9 @@ class:
       source_range: Modbus-registers {start}-{end}
   SendStatisticsReport:
     attributes:
-      comment: 'Valid values: send. Emails the report chosen by Report Period and Report Type.'
-    name: Statistics Report
-    name_on: Send Report
+      comment: 'Toegestane waarden: send. Verstuurt het rapport dat is geselecteerd op basis van Rapportperiode en Rapporttype via e-mail.'
+    name: Statistiekenrapport
+    name_on: Rapport verzenden
   SettingsService:
     name: Sigenergy2MQTT-runtime-configuratie
   ShutdownTime:
@@ -2256,21 +2256,21 @@ class:
       source_range: Modbus-registers {start}-{end}
     name: Hybride omvormer
   StatisticsReportPeriod:
-    name: Report Period
+    name: Rapportperiode
     options:
-      '0': Today
-      '1': Yesterday
-      '2': This Week
-      '3': Last Week
-      '4': This Month
-      '5': Last Month
-      '6': This Year
-      '7': Last Year
+      '0': Vandaag
+      '1': Gisteren
+      '2': Deze week
+      '3': Vorige week
+      '4': Deze maand
+      '5': Vorige maand
+      '6': Dit jaar
+      '7': Vorig jaar
   StatisticsReportType:
-    name: Report Type
+    name: Rapporttype
     options:
-      '0': Energy
-      '1': Power
+      '0': Energie
+      '1': Vermogen
   SwitchSensor:
     attributes:
       source: Modbus-register {address}
@@ -2348,7 +2348,7 @@ cli:
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "De regio van de gebruiker voor de clouddienst. Moet een van de volgende zijn: 'aus', 'eu', 'cn', 'apac', 'us'."
   SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
-    help: The email address that statistics reports requested with the Send Report button are sent to. The report controls are only published when this is set.
+    help: Het e-mailadres waarnaar statistische rapporten worden verzonden wanneer op de knop ‘Rapport verzenden’ wordt geklikt. De rapportinstellingen worden alleen weergegeven wanneer dit is ingesteld.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: De gebruikersnaam voor de clouddienst.
   SIGENERGY2MQTT_CONFIG:

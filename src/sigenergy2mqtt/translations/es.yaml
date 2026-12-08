@@ -2194,9 +2194,9 @@ class:
       source_range: Registros Modbus {start}-{end}
   SendStatisticsReport:
     attributes:
-      comment: 'Valid values: send. Emails the report chosen by Report Period and Report Type.'
-    name: Statistics Report
-    name_on: Send Report
+      comment: 'Valores válidos: send. Envía por correo electrónico el informe seleccionado según el «Período de informe» y el «Tipo de informe».'
+    name: Informe de estadísticas
+    name_on: Enviar informe
   SettingsService:
     name: Configuración en tiempo de ejecución de Sigenergy2MQTT
   ShutdownTime:
@@ -2256,21 +2256,21 @@ class:
       source_range: Registros Modbus {start}-{end}
     name: Inversor híbrido
   StatisticsReportPeriod:
-    name: Report Period
+    name: Período del informe
     options:
-      '0': Today
-      '1': Yesterday
-      '2': This Week
-      '3': Last Week
-      '4': This Month
-      '5': Last Month
-      '6': This Year
-      '7': Last Year
+      '0': Hoy
+      '1': Ayer
+      '2': Esta semana
+      '3': La semana pasada
+      '4': Este mes
+      '5': El mes pasado
+      '6': Este año
+      '7': El año pasado
   StatisticsReportType:
-    name: Report Type
+    name: Tipo de informe
     options:
-      '0': Energy
-      '1': Power
+      '0': Energía
+      '1': Potencia
   SwitchSensor:
     attributes:
       source: Registro Modbus {address}
@@ -2348,7 +2348,7 @@ cli:
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "Región del usuario para el servicio en la nube. Debe ser una de las siguientes: «aus», «eu», «cn», «apac», «us»."
   SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
-    help: The email address that statistics reports requested with the Send Report button are sent to. The report controls are only published when this is set.
+    help: Dirección de correo electrónico a la que se envían los informes estadísticos solicitados mediante el botón «Enviar informe». Los controles del informe solo se publican cuando se ha configurado este campo.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: El nombre de usuario para el servicio en la nube.
   SIGENERGY2MQTT_CONFIG:

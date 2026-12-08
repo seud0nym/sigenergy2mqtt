@@ -2194,9 +2194,9 @@ class:
       source_range: Registri Modbus {start}-{end}
   SendStatisticsReport:
     attributes:
-      comment: 'Valid values: send. Emails the report chosen by Report Period and Report Type.'
-    name: Statistics Report
-    name_on: Send Report
+      comment: 'Valori validi: send. Invia via e-mail il report selezionato in base al «Periodo di report» e al «Tipo di report».'
+    name: Rapporto statistico
+    name_on: Invia rapporto
   SettingsService:
     name: Configurazione del runtime di Sigenergy2MQTT
   ShutdownTime:
@@ -2256,21 +2256,21 @@ class:
       source_range: Registri Modbus {start}-{end}
     name: Inverter ibrido
   StatisticsReportPeriod:
-    name: Report Period
+    name: Periodo di riferimento
     options:
-      '0': Today
-      '1': Yesterday
-      '2': This Week
-      '3': Last Week
-      '4': This Month
-      '5': Last Month
-      '6': This Year
-      '7': Last Year
+      '0': Oggi
+      '1': Ieri
+      '2': Questa settimana
+      '3': Settimana scorsa
+      '4': Questo mese
+      '5': Mese scorso
+      '6': Quest'anno
+      '7': Anno scorso
   StatisticsReportType:
-    name: Report Type
+    name: Tipo di report
     options:
-      '0': Energy
-      '1': Power
+      '0': Energia
+      '1': Alimentazione
   SwitchSensor:
     attributes:
       source: Registro Modbus {address}
@@ -2348,7 +2348,7 @@ cli:
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "Regione dell'utente per il servizio cloud. Deve essere una delle seguenti: 'aus', 'eu', 'cn', 'apac', 'us'."
   SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
-    help: The email address that statistics reports requested with the Send Report button are sent to. The report controls are only published when this is set.
+    help: L'indirizzo e-mail a cui vengono inviati i report statistici richiesti tramite il pulsante «Invia report». I controlli relativi ai report vengono pubblicati solo quando questo campo è compilato.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: Il nome utente per il servizio cloud.
   SIGENERGY2MQTT_CONFIG:
