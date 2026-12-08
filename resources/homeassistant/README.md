@@ -104,6 +104,8 @@ mode: single
 
 The entity IDs above assume the default entity ID prefix and the first plant; check the `Sigenergy Cloud` device for yours.
 
+The select options are shown in the language `sigenergy2mqtt` is configured to use. If that is not English, replace `Energy`, `Yesterday` and `Last Month` (in both the `option` values and the `wait_template` checks) with the labels the selects show in your language, otherwise the automation times out without sending a report.
+
 ## MQTT Devices
 
 For each Sigenergy host, an MQTT device will be created in Home Assistant. A host can be configured in the app Configuration tab, or it can be discovered automatically.

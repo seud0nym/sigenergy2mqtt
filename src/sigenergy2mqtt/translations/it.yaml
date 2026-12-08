@@ -2270,7 +2270,7 @@ class:
     name: Tipo di report
     options:
       '0': Energia
-      '1': Alimentazione
+      '1': Potenza
   SwitchSensor:
     attributes:
       source: Registro Modbus {address}
