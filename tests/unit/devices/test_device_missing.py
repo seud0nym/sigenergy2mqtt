@@ -245,6 +245,36 @@ async def test_device_on_ha_state_change(device):
         assert res_off is False
 
 
+@pytest.mark.asyncio
+async def test_ha_online_failure_does_not_stop_sibling_republish(device):
+    """The top-level handler republishes the whole tree, so one failure must not stop the rest."""
+    from sigenergy2mqtt.cloud.exceptions import CloudControlUnavailableError
+
+    mqtt_client = MagicMock()
+    mqtt_handler = AsyncMock()
+    mqtt_handler.wait_for.side_effect = RuntimeError("discovery failed")
+    modbus_client = MagicMock(spec=ModbusClient)
+
+    first = Device("First", 0, "first_uid", "mf", "model", ProtocolVersion.V1_8)
+    failing = DummyReadable("s_failing", publishable=True)
+    first._add_sensor(failing)
+    device._add_child_device(first)
+    second = Device("Second", 0, "second_uid", "mf", "model", ProtocolVersion.V1_8)
+    healthy = DummyReadable("s_healthy", publishable=True)
+    second._add_sensor(healthy)
+    device._add_child_device(second)
+    object.__setattr__(failing, "_log_identity", "Failing[plant=0]")
+    failing.publish = AsyncMock(side_effect=CloudControlUnavailableError("no response within 30s"))
+    healthy.publish = AsyncMock()
+
+    with patch("asyncio.sleep", new_callable=AsyncMock):
+        res = await device.on_ha_state_change(modbus_client, mqtt_client, "online", "src", mqtt_handler)
+
+    assert res is True
+    failing.publish.assert_awaited_once_with(mqtt_client, modbus_client, republish=True)
+    healthy.publish.assert_awaited_once_with(mqtt_client, modbus_client, republish=True)
+
+
 def test_device_get_sensor(device):
     child = Device("Child", 0, "child_uid", "mf", "model", ProtocolVersion.V1_8)
     s_child = DummyReadable("s_child", publishable=True)
