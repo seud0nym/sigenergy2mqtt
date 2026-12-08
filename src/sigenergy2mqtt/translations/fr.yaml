@@ -2192,6 +2192,11 @@ class:
     attributes:
       source: Registre Modbus {address}
       source_range: Registres Modbus {start}-{end}
+  SendStatisticsReport:
+    attributes:
+      comment: 'Valeurs valides : send. Envoie par e-mail le rapport sélectionné selon la « Période de rapport » et le « Type de rapport ».'
+    name: Rapport statistique
+    name_on: Envoyer le rapport
   SettingsService:
     name: Configuration d'exécution de Sigenergy2MQTT
   ShutdownTime:
@@ -2250,6 +2255,22 @@ class:
       source: Registre Modbus {address}
       source_range: Registres Modbus {start}-{end}
     name: Onduleur hybride
+  StatisticsReportPeriod:
+    name: Période couverte par le rapport
+    options:
+      '0': Aujourd'hui
+      '1': Hier
+      '2': Cette semaine
+      '3': La semaine dernière
+      '4': Ce mois-ci
+      '5': Le mois dernier
+      '6': Cette année
+      '7': L'année dernière
+  StatisticsReportType:
+    name: Type de rapport
+    options:
+      '0': Énergie
+      '1': Puissance
   SwitchSensor:
     attributes:
       source: Registre Modbus {address}
@@ -2326,6 +2347,8 @@ cli:
     help: Le mot de passe du service cloud.
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "Région de l'utilisateur pour le service cloud. Doit correspondre à l'une des valeurs suivantes : « aus », « eu », « cn », « apac », « us »."
+  SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
+    help: Adresse e-mail à laquelle sont envoyés les rapports statistiques demandés via le bouton « Envoyer le rapport ». Les commandes de rapport ne sont publiées que lorsque ce champ est renseigné.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: Le nom d'utilisateur pour le service cloud.
   SIGENERGY2MQTT_CONFIG:

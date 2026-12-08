@@ -570,6 +570,7 @@ class CloudApiTestServer:
             "batteryMaxDischargingPower": "5.000",
         }
         self.solar_power_limit = {"powerLimit": "6.000"}
+        self.statistics_reports: list[dict[str, Any]] = []  # accepted report requests, oldest first
         self.gateway_status = {
             "onOffGridStatus": 0,
             "manualOffGridStatus": 0,
@@ -892,6 +893,31 @@ class CloudApiTestServer:
             return web.json_response({"code": 400, "msg": "Unknown stationId"}, status=400)
         await self._settle_gateway_status()
         return self._success(self.gateway_status)
+
+    async def send_statistics_report(self, request: web.Request) -> web.Response:
+        """Accept a report request shaped like the mySigen app's, and record it."""
+        if (response := await self.authorized(request)) is not None:
+            return response
+        payload = await request.json()
+        if str(payload.get("stationId")) != str(self.station_home_data["stationId"]):
+            return web.json_response({"code": 400, "msg": "Unknown stationId"}, status=400)
+        keys, titles = payload.get("key"), payload.get("titles")
+        valid = (
+            all(isinstance(payload.get(field), str) and len(payload[field]) == 8 and payload[field].isdigit() for field in ("startDate", "endDate"))
+            and payload["startDate"] <= payload["endDate"]
+            and isinstance(payload.get("email"), str)
+            and "@" in payload["email"]
+            and payload.get("dateFlag") in ("0", "1", "2", "3", "4", "5")
+            and payload.get("queryType") in (1, 2)
+            and isinstance(keys, list)
+            and keys
+            and isinstance(titles, list)
+            and len(titles) == len(keys) + 1
+        )
+        if not valid:
+            return web.json_response({"code": 400, "msg": "Invalid statistics report request"}, status=400)
+        self.statistics_reports.append(payload)
+        return self._success(True)
 
     async def update_gateway_on_grid_state(self, request: web.Request) -> web.Response:
         """Start a manual transition: onGridState is 1 to go off-grid, 0 to go on-grid.
@@ -1234,6 +1260,7 @@ class CloudApiTestServer:
             # Must precede the {station_id} route, which would otherwise match it.
             web.get("/device/gateway/gateway-status", self.get_gateway_status),
             web.post("/device/gateway/ongrid-state/update", self.update_gateway_on_grid_state),
+            web.post("/data-process/station/data/send/statistics/data/new", self.send_statistics_report),
             web.get("/device/gateway/{station_id}", self.get_gateway_info),
             web.get("/device/sigen/device/{kind}/info", self.get_device_info),
             web.get("/device/device/pack/queryPackMergeInfo", self.get_battery_pack_merge_info),

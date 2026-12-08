@@ -2,7 +2,7 @@
 
 import asyncio
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -20,6 +20,7 @@ from sigenergy2mqtt.cloud.models import (
     ControlFeature,
     InstantControlMode,
     InstantOverrideCommand,
+    StatisticsReport,
 )
 from sigenergy2mqtt.cloud.mysigen_adapter import MySigenCloudAdapter
 from sigenergy2mqtt.cloud.port import CloudControlPort
@@ -93,6 +94,7 @@ def mysigen_adapter() -> MySigenCloudAdapter:
         gateway_info=AsyncMock(return_value={"snCode": "GATEWAY"}),
         gateway_status=AsyncMock(return_value={"onOffGridStatus": 0}),
         set_gateway_off_grid=AsyncMock(return_value={"code": 0, "data": 0}),
+        send_statistics_report=AsyncMock(return_value=True),
         device_dynamic_info=AsyncMock(return_value={"realTimeInfo": []}),
         device_static_info=AsyncMock(return_value={"paramInfoVOList": []}),
         iter_topology_nodes=SigenergyCloudClient.iter_topology_nodes,
@@ -859,6 +861,40 @@ async def test_gateway_grid_control_command_rejection_is_normalized(mysigen_adap
 
     with pytest.raises(CloudControlRejectedError):
         await mysigen_adapter.set_gateway_off_grid(True)
+
+
+_REPORT = StatisticsReport(
+    email="owner@example.com",
+    start_date=date(2026, 12, 7),
+    end_date=date(2026, 12, 7),
+    date_flag=1,
+    query_type=2,
+    keys=("solarEnergy",),
+    titles=("Date", "Solar Production Energy (kWh)"),
+)
+
+
+@pytest.mark.asyncio
+async def test_statistics_report_delegates_to_client(mysigen_adapter: MySigenCloudAdapter) -> None:
+    assert await mysigen_adapter.send_statistics_report(_REPORT) is True
+
+    mysigen_adapter._client.send_statistics_report.assert_awaited_once_with(  # type: ignore[reportPrivateUsage]
+        email="owner@example.com",
+        start_date=date(2026, 12, 7),
+        end_date=date(2026, 12, 7),
+        date_flag=1,
+        query_type=2,
+        keys=("solarEnergy",),
+        titles=("Date", "Solar Production Energy (kWh)"),
+    )
+
+
+@pytest.mark.asyncio
+async def test_statistics_report_rejection_is_normalized(mysigen_adapter: MySigenCloudAdapter) -> None:
+    mysigen_adapter._client.send_statistics_report.side_effect = SigenergyCloudAPIError("refused", status_code=200, response_body='{"code":1}')  # type: ignore[reportPrivateUsage]
+
+    with pytest.raises(CloudControlRejectedError):
+        await mysigen_adapter.send_statistics_report(_REPORT)
 
 
 @pytest.mark.asyncio

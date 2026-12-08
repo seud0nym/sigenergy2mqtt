@@ -2192,6 +2192,11 @@ class:
     attributes:
       source: Modbus 레지스터 {address}
       source_range: Modbus 레지스터 {start}-{end}
+  SendStatisticsReport:
+    attributes:
+      comment: '유효한 값: send. ‘보고 기간’ 및 ‘보고 유형’에 따라 선택된 보고서를 이메일로 발송합니다.'
+    name: 통계 보고서
+    name_on: 보고서 보내기
   SettingsService:
     name: Sigenergy2MQTT 런타임 구성
   ShutdownTime:
@@ -2250,6 +2255,22 @@ class:
       source: Modbus 레지스터 {address}
       source_range: Modbus 레지스터 {start}-{end}
     name: 하이브리드 인버터
+  StatisticsReportPeriod:
+    name: 보고 기간
+    options:
+      '0': 오늘
+      '1': 어제
+      '2': 이번 주
+      '3': 지난주
+      '4': 이번 달
+      '5': 지난 달
+      '6': 올해
+      '7': 작년
+  StatisticsReportType:
+    name: 보고서 유형
+    options:
+      '0': 에너지
+      '1': 전력
   SwitchSensor:
     attributes:
       source: Modbus 레지스터 {address}
@@ -2326,6 +2347,8 @@ cli:
     help: 클라우드 서비스의 비밀번호.
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "클라우드 서비스에 대한 사용자의 지역. 다음 중 하나여야 합니다: 'aus', 'eu', 'cn', 'apac', 'us'."
+  SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
+    help: "'보고서 보내기' 버튼을 통해 요청된 통계 보고서가 전송될 이메일 주소입니다. 이 항목이 설정된 경우에만 보고서 제어 기능이 표시됩니다."
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: 클라우드 서비스의 사용자 이름.
   SIGENERGY2MQTT_CONFIG:

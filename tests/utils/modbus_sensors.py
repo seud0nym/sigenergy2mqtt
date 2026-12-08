@@ -26,6 +26,7 @@ from sigenergy2mqtt.cloud.models import (
     Capabilities,
     InstantControlStatus,
     InstantOverrideCommand,
+    StatisticsReport,
 )
 from sigenergy2mqtt.cloud.port import CloudControlPort
 from sigenergy2mqtt.cloud.vendor.solidfox.sigenergy_cloud import SigenergyCloudClient
@@ -275,6 +276,9 @@ class DummyCloudControlPort(CloudControlPort):
     async def set_gateway_off_grid(self, off_grid: bool) -> dict[str, Any]:
         return {"code": 0, "msg": "success", "data": 0}
 
+    async def send_statistics_report(self, report: StatisticsReport) -> bool:
+        return True
+
     async def device_dynamic_info(self, device_type: int, sn_code: str) -> dict[str, Any]:
         return self._server.device_dynamic_info.get(device_type, {})
 
@@ -465,6 +469,7 @@ async def get_sensor_instances(
     active_config.cloud.region = "testing"
     active_config.cloud.accept_unofficial_api_risk = True
     active_config.cloud.discover_inverters = True
+    active_config.cloud.report_email = "reports@example.com"
 
     hi_device_type = HybridInverter(has_grid_code_interface=True, has_independent_phase_power_control_interface=True, has_remote_ems_power_limit_global_enable=True)
     hi_modbus_client = DummyInverterModbusClient(HYBRID_INVERTER_MODEL, HYBRID_INVERTER_SERIAL)

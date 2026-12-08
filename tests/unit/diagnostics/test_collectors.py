@@ -2,6 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from sigenergy2mqtt.cloud.vendor.solidfox.sigenergy_cloud import MYSIGEN_APP_VERSION
 from sigenergy2mqtt.config import active_config
 from sigenergy2mqtt.diagnostics.collectors import DiagnosticsCollectors
 
@@ -158,7 +159,7 @@ async def test_collect_cloud_metrics(monkeypatch):
     assert metrics["config"] == {
         "region": "eu",
         "scan_interval_secs": 30,
-        "mySigen_app_version": "4.2.0",
+        "mySigen_app_version": MYSIGEN_APP_VERSION,
     }
 
     monkeypatch.setattr(Metrics, "sigenergy2mqtt_cloud_available", False)

@@ -56,6 +56,18 @@ class CloudConfig(BaseModel):
     discover_inverters: bool = Field(False, alias="discover-inverters")
     """Whether cloud inverter devices are discovered and exposed."""
 
+    report_email: str = Field("", alias="report-email")
+    """The email address that statistics reports are sent to. The report controls are only published when this is set."""
+
+    @field_validator("report_email")
+    @classmethod
+    def validate_report_email(cls, value: str) -> str:
+        """Accept an empty value or a single plausible email address."""
+        value = value.strip()
+        if value and (value.count("@") != 1 or any(c.isspace() for c in value) or value.startswith("@") or value.endswith("@")):
+            raise ValueError(f"invalid report email address {value!r}")
+        return value
+
     testing_url: str = Field("", alias="testing-url", exclude=True)
     """Base URL for the integration-test cloud service."""
 

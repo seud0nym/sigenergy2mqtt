@@ -317,6 +317,19 @@ When disabled, cloud inverter devices are excluded from startup discovery, while
 
 Usually leave this disabled because the cloud API does not at this time provide additional information to that provided by the Modbus interface.
 
+<a id="opt_cloud_report_email"></a>
+### Report Email
+<table>
+<tr><td><small>CLI</small></td><td><small><code>--cloud-report-email</code></small></td></tr>
+<tr><td><small>ENV</small></td><td><small><code>SIGENERGY2MQTT_CLOUD_REPORT_EMAIL</code></small></td></tr>
+<tr><td><small>YAML key</small></td><td><small><code>cloud.report-email</code></small></td></tr>
+<tr><td><small>MQTT</small></td><td><small><code>n/a</code></small></td></tr>
+<tr><td><small>HA</small></td><td><small><code>n/a</code></small></td></tr>
+</table>
+The email address that statistics reports are sent to when the **Send Report** button on the Sigenergy Cloud device is pressed. There is no default: the **Report Period**, **Report Type** and **Send Report** controls are only published when this option is set.
+
+The report is built and emailed by Sigenergy, in the same way as reports requested in the mySigen app. It covers the **Report Period** (today, yesterday, this week, month or year to date, or the previous complete week, month or year), and contains the **Report Type** (energy totals with revenue, or power readings). See [Statistics Reports](../homeassistant/README.md#statistics-reports) for scheduling daily and monthly reports with Home Assistant.
+
 <a id="opt_cloud_accept_unofficial_api_risk"></a>
 ### Accept Unofficial API Risk
 <table>

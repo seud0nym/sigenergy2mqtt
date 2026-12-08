@@ -1,7 +1,7 @@
 """Domain objects shared by battery-control backends."""
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from enum import StrEnum
 
 
@@ -45,3 +45,16 @@ class InstantControlStatus:
     enabled: bool
     mode: InstantControlMode | None
     ends_at: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class StatisticsReport:
+    """A request for the cloud to email a station statistics report."""
+
+    email: str
+    start_date: date  # inclusive
+    end_date: date  # inclusive
+    date_flag: int  # 0=Hour, 1=Day, 2=Week, 3=Month, 4=Year, 5=Lifetime
+    query_type: int  # 1=power (kW), 2=energy (kWh)
+    keys: tuple[str, ...]
+    titles: tuple[str, ...]  # "Date" followed by one heading per key

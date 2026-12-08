@@ -2192,6 +2192,11 @@ class:
     attributes:
       source: Registo Modbus {address}
       source_range: Registos Modbus {start}-{end}
+  SendStatisticsReport:
+    attributes:
+      comment: 'Valores válidos: send. Envia por e-mail o relatório selecionado de acordo com o «Período do relatório» e o «Tipo de relatório».'
+    name: Relatório de estatísticas
+    name_on: Enviar relatório
   SettingsService:
     name: Configuração de tempo de execução do Sigenergy2MQTT
   ShutdownTime:
@@ -2250,6 +2255,22 @@ class:
       source: Registo Modbus {address}
       source_range: Registos Modbus {start}-{end}
     name: Inversor híbrido
+  StatisticsReportPeriod:
+    name: Período do relatório
+    options:
+      '0': Hoje
+      '1': Ontem
+      '2': Esta semana
+      '3': Semana passada
+      '4': Este mês
+      '5': Mês passado
+      '6': Este ano
+      '7': No ano passado
+  StatisticsReportType:
+    name: Tipo de relatório
+    options:
+      '0': Energia
+      '1': Potência
   SwitchSensor:
     attributes:
       source: Registo Modbus {address}
@@ -2326,6 +2347,8 @@ cli:
     help: A palavra-passe para o serviço na nuvem.
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "A região do utilizador para o serviço na nuvem. Deve ser uma das seguintes: «aus», «eu», «cn», «apac», «us»."
+  SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
+    help: O endereço de e-mail para o qual são enviados os relatórios estatísticos solicitados através do botão «Enviar relatório». Os controlos do relatório só são publicados quando este campo estiver preenchido.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: O nome de utilizador para o serviço na nuvem.
   SIGENERGY2MQTT_CONFIG:

@@ -6702,6 +6702,28 @@ Cloud Control and child device topics are only published when the Cloud API acce
 <tr><td>Options<br><br>(Number == Raw value)</td><td><ol start='0'><li value='0'>Maximum Self-Powered</li><li value='1'>Sigen AI Mode</li><li value='2'>TOU</li><li value='5'>Fully Fed to Grid</li><li value='7'>Remote EMS Mode</li></ol></td></tr>
 <tr><td>Sanity&nbsp;Check</td><td>The value must be between 0  and 7  (0 ≦ raw value ≦ 7)</td></tr>
 </table>
+<h5><a id='sigen_0_10000000000001_statistics_report_period'>Report Period</a></h5>
+<table>
+<tr><td>Sensor&nbsp;Class</td><td>StatisticsReportPeriod</td></tr>
+<tr><td>Scan&nbsp;Interval</td><td>5s</td></tr>
+<tr><td>Home&nbsp;Assistant&nbsp;Sensor</td><td>sensor.sigen_0_cloud_statistics_report_period</td></tr>
+<tr><td>Home&nbsp;Assistant&nbsp;State&nbsp;Topic</td><td>homeassistant/select/sigen_0_10000000000001/sigen_0_cloud_statistics_report_period/state</td></tr>
+<tr><td>Simplified&nbsp;State&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_statistics_report_period/state</td></tr>
+</td></tr>
+<tr><td>Options<br><br>(Number == Raw value)</td><td><ol start='0'><li value='0'>Today</li><li value='1'>Yesterday</li><li value='2'>This Week</li><li value='3'>Last Week</li><li value='4'>This Month</li><li value='5'>Last Month</li><li value='6'>This Year</li><li value='7'>Last Year</li></ol></td></tr>
+<tr><td>Sanity&nbsp;Check</td><td>The value must be between 0  and 7  (0 ≦ raw value ≦ 7)</td></tr>
+</table>
+<h5><a id='sigen_0_10000000000001_statistics_report_type'>Report Type</a></h5>
+<table>
+<tr><td>Sensor&nbsp;Class</td><td>StatisticsReportType</td></tr>
+<tr><td>Scan&nbsp;Interval</td><td>5s</td></tr>
+<tr><td>Home&nbsp;Assistant&nbsp;Sensor</td><td>sensor.sigen_0_cloud_statistics_report_type</td></tr>
+<tr><td>Home&nbsp;Assistant&nbsp;State&nbsp;Topic</td><td>homeassistant/select/sigen_0_10000000000001/sigen_0_cloud_statistics_report_type/state</td></tr>
+<tr><td>Simplified&nbsp;State&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_statistics_report_type/state</td></tr>
+</td></tr>
+<tr><td>Options<br><br>(Number == Raw value)</td><td><ol start='0'><li value='0'>Energy</li><li value='1'>Power</li></ol></td></tr>
+<tr><td>Sanity&nbsp;Check</td><td>The value must be between 0  and 1  (0 ≦ raw value ≦ 1)</td></tr>
+</table>
 <h5><a id='sigen_0_10000000000001_site_pv_surplus_priority'>Site PV Surplus Priority</a></h5>
 <table>
 <tr><td>Sensor&nbsp;Class</td><td>SitePvSurplusPriority</td></tr>
@@ -6806,6 +6828,20 @@ Cloud Control and child device topics are only published when the Cloud API acce
 <tr><td>Simplified&nbsp;Update&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_operational_mode/set</td></tr>
 <tr><td>Valid&nbsp;Values</td><td><ul><li value='0'>"Maximum Self-Powered"</li><li value='1'>"Sigen AI Mode"</li><li value='2'>"TOU"</li><li value='5'>"Fully Fed to Grid"</li><li value='7'>"Remote EMS Mode"</li></ol></td></tr>
 </table>
+<h5><a id='sigen_0_10000000000001_statistics_report_period_set'>Report Period
+</a></h5>
+<table>
+<tr><td>Home&nbsp;Assistant&nbsp;Update&nbsp;Topic</td><td>homeassistant/select/sigen_0_10000000000001/sigen_0_cloud_statistics_report_period/set</td></tr>
+<tr><td>Simplified&nbsp;Update&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_statistics_report_period/set</td></tr>
+<tr><td>Valid&nbsp;Values</td><td><ul><li value='0'>"Today"</li><li value='1'>"Yesterday"</li><li value='2'>"This Week"</li><li value='3'>"Last Week"</li><li value='4'>"This Month"</li><li value='5'>"Last Month"</li><li value='6'>"This Year"</li><li value='7'>"Last Year"</li></ol></td></tr>
+</table>
+<h5><a id='sigen_0_10000000000001_statistics_report_type_set'>Report Type
+</a></h5>
+<table>
+<tr><td>Home&nbsp;Assistant&nbsp;Update&nbsp;Topic</td><td>homeassistant/select/sigen_0_10000000000001/sigen_0_cloud_statistics_report_type/set</td></tr>
+<tr><td>Simplified&nbsp;Update&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_statistics_report_type/set</td></tr>
+<tr><td>Valid&nbsp;Values</td><td><ul><li value='0'>"Energy"</li><li value='1'>"Power"</li></ol></td></tr>
+</table>
 <h5><a id='sigen_0_10000000000001_site_pv_surplus_priority_set'>Site PV Surplus Priority
 </a></h5>
 <table>
@@ -6821,6 +6857,13 @@ Cloud Control and child device topics are only published when the Cloud API acce
 <tr><td>Simplified&nbsp;Update&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_solar_power_limit/set</td></tr>
 <tr><td>Minimum&nbsp;Value</td><td>0.0</td></tr>
 <tr><td>Maximum&nbsp;Value</td><td>4294967.295</td></tr>
+</table>
+<h5><a id='sigen_0_10000000000001_statistics_report_set'>Statistics Report
+</a></h5>
+<table>
+<tr><td>Home&nbsp;Assistant&nbsp;Update&nbsp;Topic</td><td>homeassistant/button/sigen_0_10000000000001/sigen_0_cloud_statistics_report/set</td></tr>
+<tr><td>Simplified&nbsp;Update&nbsp;Topic</td><td>sigenergy2mqtt/sigen_0_cloud_statistics_report/set</td></tr>
+<tr><td>Comment</td><td>Valid values: send. Emails the report chosen by Report Period and Report Type.</td></tr>
 </table>
 
 ### Gateway
@@ -8738,6 +8781,8 @@ The attributes payload currently includes:
 <a href='#sigen_0_10000000000001_instant_control_duration'>Instant Manual Control Duration</a><br>
 <a href='#sigen_0_10000000000001_instant_control_mode'>Instant Manual Control Mode</a><br>
 <a href='#sigen_0_10000000000001_operational_mode'>Operational Mode</a><br>
+<a href='#sigen_0_10000000000001_statistics_report_period'>Report Period</a><br>
+<a href='#sigen_0_10000000000001_statistics_report_type'>Report Type</a><br>
 <a href='#sigen_0_10000000000001_site_pv_surplus_priority'>Site PV Surplus Priority</a><br>
 <a href='#sigen_0_10000000000001_solar_power_limit'>Solar Power Limit</a><br>
 
@@ -8939,8 +8984,11 @@ The attributes payload currently includes:
 <a href='#sigen_0_10000000000001_instant_control_duration_set'>Instant Manual Control Duration</a><br>
 <a href='#sigen_0_10000000000001_instant_control_mode_set'>Instant Manual Control Mode</a><br>
 <a href='#sigen_0_10000000000001_operational_mode_set'>Operational Mode</a><br>
+<a href='#sigen_0_10000000000001_statistics_report_period_set'>Report Period</a><br>
+<a href='#sigen_0_10000000000001_statistics_report_type_set'>Report Type</a><br>
 <a href='#sigen_0_10000000000001_site_pv_surplus_priority_set'>Site PV Surplus Priority</a><br>
 <a href='#sigen_0_10000000000001_solar_power_limit_set'>Solar Power Limit</a><br>
+<a href='#sigen_0_10000000000001_statistics_report_set'>Statistics Report</a><br>
 
 <h6>Gateway</h6>
 <a href='#sigen_0_10000000000001_gateway_grid_connection_set'>Grid Connection</a><br>
@@ -8962,5 +9010,5 @@ The attributes payload currently includes:
 <a href='#sigenergy2mqtt_config_persistence_debug_set'>Persistence Debugging</a><br>
 <a href='#sigenergy2mqtt_config_repeated_state_publish_interval_set'>Repeated State Publish Interval</a><br>
 <a href='#sigenergy2mqtt_config_sanity_check_failures_increment_set'>Sanity Check Failures Increment</a><br>
-<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br></td></tr>
+<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br></td></tr>
 </table>

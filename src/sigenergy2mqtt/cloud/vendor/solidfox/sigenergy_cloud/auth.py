@@ -68,6 +68,8 @@ class OAuthSession:
         self._token_lock = asyncio.Lock()
         self._tokens: TokenBundle | None = None
         self._region = region
+        # sigenergy2mqtt: the web app sends one random UUID for the life of a browser session
+        self._session_id = str(uuid.uuid4())
 
     @property
     def headers(self) -> dict[str, str]:
@@ -83,7 +85,7 @@ class OAuthSession:
             "Dnt": "1",
             "Lang": "en_US",
             "Priority": "u=1, i",
-            "Sec-Ch-Ua": '"Chromium";v="154", "Microsoft Edge";v="154", "Not A(Brand";v="99"',
+            "Sec-Ch-Ua": '"Chromium";v="158", "Not.A/Brand";v="24", "Microsoft Edge";v="158"',
             "Sec-Ch-Ua-mobile": "?0",
             "Sec-Ch-Ua-Platform": '"Windows"',
             "Sec-Fetch-Dest": "empty",
@@ -96,11 +98,11 @@ class OAuthSession:
             "Sg-Log-Id": str(uuid.uuid4()),
             "Sg-Pkg": "sigen_app",
             "Sg-Platform": "web",
-            # "Sg-Session": "UUID", # Can't see how to obtain it from the app, so leaving it out for now. The server doesn't seem to care?
+            "Sg-Session": self._session_id,
             "Sg-Source": "flutterweb",
             "Sg-Ts": str(int(time.time() * 1000) * 1000),
             "Sg-V": MYSIGEN_APP_VERSION,
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36 Edg/154.0.0.0",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
             "version": "RELEASE",
         }
 

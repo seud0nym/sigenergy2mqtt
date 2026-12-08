@@ -2,7 +2,7 @@
 
 from typing import Any, Protocol, runtime_checkable
 
-from .models import Capabilities, InstantControlStatus, InstantOverrideCommand
+from .models import Capabilities, InstantControlStatus, InstantOverrideCommand, StatisticsReport
 
 
 @runtime_checkable
@@ -114,3 +114,5 @@ class CloudControlPort(Protocol):
     async def v2x_discharge_settings(self, dc_sn: str) -> dict[str, Any]: ...
 
     async def dc_vehicles(self, dc_sn: str) -> list[dict[str, Any]]: ...
+
+    async def send_statistics_report(self, report: StatisticsReport) -> bool: ...

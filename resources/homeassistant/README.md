@@ -44,6 +44,68 @@ You can set the current values for daily accumulation sensors from the mySigen a
 
 `sigenergy2mqtt` provides a simple diagnostics web server accessible from the `Open Web UI` button in the app configuration where system metrics can be found. There is also a simple Solar & Battery dashboard available via the diagnostics Web UI.
 
+## Statistics Reports
+
+If Cloud API access is enabled and a [Report Email](../configuration/README.md#opt_cloud_report_email) address is configured, the `Sigenergy Cloud` device has a **Send Report** button that asks Sigenergy to email a statistics report to that address, in the same way as requesting a report in the mySigen app.
+
+Two selects choose the report:
+
+- **Report Period**:
+  - `Today`: hourly figures for today so far.
+  - `Yesterday`.
+  - `This Week`, `This Month` or `This Year`: from the start of the current week (Monday), month or year to today.
+  - `Last Week` (Monday to Sunday), `Last Month` or `Last Year`: the previous complete period.
+- **Report Type**: `Energy` (solar, load, battery charge/discharge, grid import/export and third-party inverter energy, plus revenue) or `Power` (solar, load, battery, grid and third-party inverter power readings).
+
+The selects default to `Yesterday` and `Energy` each time `sigenergy2mqtt` starts. Only the `Yesterday` report has been confirmed against the mySigen app so far.
+
+To have reports emailed automatically, use an automation that sets the selects, waits for them to show the new values, and then presses the button. For example, a daily energy report every morning, and a monthly summary on the 1st:
+
+```yaml
+alias: Email Sigenergy reports
+triggers:
+  - trigger: time
+    at: "06:00:00"
+actions:
+  - action: select.select_option
+    target:
+      entity_id: select.sigen_0_cloud_statistics_report_type
+    data:
+      option: Energy
+  - action: select.select_option
+    target:
+      entity_id: select.sigen_0_cloud_statistics_report_period
+    data:
+      option: Yesterday
+  - wait_template: "{{ is_state('select.sigen_0_cloud_statistics_report_period', 'Yesterday') and is_state('select.sigen_0_cloud_statistics_report_type', 'Energy') }}"
+    timeout: "00:00:30"
+    continue_on_timeout: false
+  - action: button.press
+    target:
+      entity_id: button.sigen_0_cloud_statistics_report_send
+  - if:
+      - condition: template
+        value_template: "{{ now().day == 1 }}"
+    then:
+      - delay: "00:01:00"
+      - action: select.select_option
+        target:
+          entity_id: select.sigen_0_cloud_statistics_report_period
+        data:
+          option: Last Month
+      - wait_template: "{{ is_state('select.sigen_0_cloud_statistics_report_period', 'Last Month') }}"
+        timeout: "00:00:30"
+        continue_on_timeout: false
+      - action: button.press
+        target:
+          entity_id: button.sigen_0_cloud_statistics_report_send
+mode: single
+```
+
+The entity IDs above assume the default entity ID prefix and the first plant; check the `Sigenergy Cloud` device for yours.
+
+The select options are shown in the language `sigenergy2mqtt` is configured to use. If that is not English, replace `Energy`, `Yesterday` and `Last Month` (in both the `option` values and the `wait_template` checks) with the labels the selects show in your language, otherwise the automation times out without sending a report.
+
 ## MQTT Devices
 
 For each Sigenergy host, an MQTT device will be created in Home Assistant. A host can be configured in the app Configuration tab, or it can be discovered automatically.

@@ -2192,6 +2192,11 @@ class:
     attributes:
       source: Modbus-register {address}
       source_range: Modbus-registers {start}-{end}
+  SendStatisticsReport:
+    attributes:
+      comment: 'Toegestane waarden: send. Verstuurt het rapport dat is geselecteerd op basis van Rapportperiode en Rapporttype via e-mail.'
+    name: Statistiekenrapport
+    name_on: Rapport verzenden
   SettingsService:
     name: Sigenergy2MQTT-runtime-configuratie
   ShutdownTime:
@@ -2250,6 +2255,22 @@ class:
       source: Modbus-register {address}
       source_range: Modbus-registers {start}-{end}
     name: Hybride omvormer
+  StatisticsReportPeriod:
+    name: Rapportperiode
+    options:
+      '0': Vandaag
+      '1': Gisteren
+      '2': Deze week
+      '3': Vorige week
+      '4': Deze maand
+      '5': Vorige maand
+      '6': Dit jaar
+      '7': Vorig jaar
+  StatisticsReportType:
+    name: Rapporttype
+    options:
+      '0': Energie
+      '1': Vermogen
   SwitchSensor:
     attributes:
       source: Modbus-register {address}
@@ -2326,6 +2347,8 @@ cli:
     help: Het wachtwoord voor de clouddienst.
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "De regio van de gebruiker voor de clouddienst. Moet een van de volgende zijn: 'aus', 'eu', 'cn', 'apac', 'us'."
+  SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
+    help: Het e-mailadres waarnaar statistische rapporten worden verzonden wanneer op de knop ‘Rapport verzenden’ wordt geklikt. De rapportinstellingen worden alleen weergegeven wanneer dit is ingesteld.
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: De gebruikersnaam voor de clouddienst.
   SIGENERGY2MQTT_CONFIG:

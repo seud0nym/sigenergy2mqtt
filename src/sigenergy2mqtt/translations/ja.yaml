@@ -2192,6 +2192,11 @@ class:
     attributes:
       source: Modbusレジスタ {address}
       source_range: Modbusレジスタ {start}-{end}
+  SendStatisticsReport:
+    attributes:
+      comment: '有効な値：send。「レポート期間」および「レポートタイプ」で選択されたレポートをメールで送信します。'
+    name: 統計レポート
+    name_on: レポートを送信
   SettingsService:
     name: Sigenergy2MQTT ランタイム設定
   ShutdownTime:
@@ -2250,6 +2255,22 @@ class:
       source: Modbusレジスタ {address}
       source_range: Modbusレジスタ {start}-{end}
     name: ハイブリッドインバーター
+  StatisticsReportPeriod:
+    name: レポート期間
+    options:
+      '0': 本日
+      '1': 昨日
+      '2': 今週
+      '3': 先週
+      '4': 今月
+      '5': 先月
+      '6': 今年
+      '7': 昨年
+  StatisticsReportType:
+    name: レポートの種類
+    options:
+      '0': エネルギー
+      '1': 電力
   SwitchSensor:
     attributes:
       source: Modbusレジスタ {address}
@@ -2326,6 +2347,8 @@ cli:
     help: クラウドサービスのパスワード。
   SIGENERGY2MQTT_CLOUD_REGION:
     help: "クラウドサービスにおけるユーザーの地域。以下のいずれかである必要があります：'aus'、'eu'、'cn'、'apac'、'us'。"
+  SIGENERGY2MQTT_CLOUD_REPORT_EMAIL:
+    help: 「レポートを送信」ボタンでリクエストされた統計レポートの送信先となるメールアドレス。この設定が行われている場合にのみ、レポート関連のコントロールが表示されます。
   SIGENERGY2MQTT_CLOUD_USERNAME:
     help: クラウドサービスのユーザー名。
   SIGENERGY2MQTT_CONFIG:
