@@ -543,6 +543,12 @@ class:
     name: Oplaadmodus
   DcChargerChargingPower:
     name: Laadvermogen
+  DcChargerCloudStartStop:
+    attributes:
+      comment: 'Geldige waarden: start, stop. Wordt via de mySigen-cloud verzonden, net als de Start/Stop-knop van de app.'
+    name: Opladen
+    name_off: Opladen stoppen
+    name_on: Opladen starten
   DcChargerLifetimeChargedEnergy:
     name: Totale opgeladen energie
   DcChargerMonthlyChargedEnergy:

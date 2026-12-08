@@ -1150,6 +1150,29 @@ class CloudApiTestServer:
         self.dc_charge_mode.update(chargeMode=mode, enableFromPack=enabled, cutoffSocFromPack=float(cutoff))
         return self._success(True)
 
+    async def set_dc_charge_enabled(self, request: web.Request) -> web.Response:
+        """Start (enable=0) or stop (enable=1) charging, as the app's Start/Stop button does.
+
+        Not captured yet: the request follows solidfox/homeassistant-sigenergy-cloud.
+        The response the real API gives when there is nothing to start or stop is
+        unknown, so every valid request is accepted and simulated: starting reports
+        Charging (3), and stopping a charging session reports Ended (6).
+        """
+        if (response := await self._dc_query_error(request)) is not None:
+            return response
+        enable = request.query.get("enable")
+        if enable not in ("0", "1"):
+            return self._bad_request("Invalid enable")
+        if enable == "0":
+            state = 3
+        elif self.dc_status == 3:
+            state = 6
+        else:
+            state = self.dc_status
+        self.dc_status = state
+        self.dc_charge_realtime["seccRunState"] = state
+        return self._success(True)
+
     async def get_dc_surplus_pv_charge_mode(self, request: web.Request) -> web.Response:
         if (response := await self._dc_query_error(request)) is not None:
             return response
@@ -1310,6 +1333,7 @@ class CloudApiTestServer:
             web.get("/device/charge/mode/dc", self.get_dc_charge_mode),
             web.post("/device/charge/mode/dc", self.set_dc_charge_mode),
             web.get("/device/dcevse/charge/mode", self.get_dc_surplus_pv_charge_mode),
+            web.put("/device/dcevse/charge/start", self.set_dc_charge_enabled),
             web.get("/device/dcevse/status", self.get_dc_status),
             web.get("/device/dcevse/charge/realtime", self.get_dc_charge_realtime),
             web.get("/data-process/dcevse/energy", self.get_dc_energy_totals),

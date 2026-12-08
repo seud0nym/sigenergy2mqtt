@@ -7,6 +7,7 @@
 
 - Added the undocumented Inverter Running State 9 (Dormancy), reported when the battery is depleted and there is no PV (#374)
 - Added a Send Report button, with Report Period (Today, Yesterday, This/Last Week, This/Last Month or This/Last Year) and Report Type (Energy or Power) selects, to the Cloud API Sigenergy Cloud device. It asks Sigenergy to email the statistics report, as the mySigen app does, so reports can be emailed automatically by a Home Assistant automation. Reports go to the new `cloud.report-email` option, and the report controls are only published when it is set
+- Added Start Charging and Stop Charging buttons to the Sigenergy Cloud DC Charger device. They send the same mySigen cloud command as the app's Start/Stop button, as an alternative to the Modbus DC Charger Stop/Start buttons, which with some vehicles end the session so that charging cannot be restarted without replugging (#384)
 
 ### Changed
 

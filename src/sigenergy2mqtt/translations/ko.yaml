@@ -543,6 +543,12 @@ class:
     name: 충전 모드
   DcChargerChargingPower:
     name: 충전 전력
+  DcChargerCloudStartStop:
+    attributes:
+      comment: '유효한 값: start, stop. 앱의 시작/정지 버튼과 마찬가지로 mySigen 클라우드를 통해 전송됩니다.'
+    name: 충전
+    name_off: 충전 정지
+    name_on: 충전 시작
   DcChargerLifetimeChargedEnergy:
     name: 누적 충전 에너지
   DcChargerMonthlyChargedEnergy:

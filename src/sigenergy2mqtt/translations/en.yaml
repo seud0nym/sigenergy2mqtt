@@ -543,6 +543,12 @@ class:
     name: Charging Mode
   DcChargerChargingPower:
     name: Charging Power
+  DcChargerCloudStartStop:
+    attributes:
+      comment: "Valid values: start, stop. Sent through the mySigen cloud, as the app's Start/Stop button is."
+    name: Charging
+    name_off: Stop Charging
+    name_on: Start Charging
   DcChargerLifetimeChargedEnergy:
     name: Lifetime Charged Energy
   DcChargerMonthlyChargedEnergy:
