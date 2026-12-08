@@ -537,13 +537,21 @@ class MonitorService(Device):
         except (OSError, UnicodeError, MQTTException, TypeError, ValueError) as ex:
             logger.warning(f"{self.log_identity} Failed to clear health payload: {ex}")
 
-    def publish_availability(self, mqtt_client: mqtt.Client, ha_state: bytes | str, qos: int = 2) -> None:
+    def publish_availability(
+        self,
+        mqtt_client: mqtt.Client,
+        ha_state: bytes | str,
+        qos: int = 2,
+        *,
+        propagate: bool = True,
+    ) -> None:
         """No-op availability publisher for the monitor service.
 
         Args:
             mqtt_client: MQTT client instance.
             ha_state: Optional Home Assistant state.
             qos: Requested MQTT quality-of-service level.
+            propagate: Whether to publish availability for child devices.
         """
 
     def publish_discovery(self, mqtt_client: mqtt.Client, clean: bool = False) -> mqtt.MQTTMessageInfo | None:
