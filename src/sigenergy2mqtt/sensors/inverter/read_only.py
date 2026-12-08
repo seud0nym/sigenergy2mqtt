@@ -1844,6 +1844,7 @@ class DCChargerVehicleBatteryVoltage(ReadOnlySensor, HybridInverter):
             precision=1,
             protocol_version=ProtocolVersion.V1_8,
         )
+        self.monitorable = False  # vehicle may not always be connected
 
 
 class DCChargerVehicleChargingCurrent(ReadOnlySensor, HybridInverter):
@@ -1868,6 +1869,7 @@ class DCChargerVehicleChargingCurrent(ReadOnlySensor, HybridInverter):
             precision=2,
             protocol_version=ProtocolVersion.V1_8,
         )
+        self.monitorable = False  # vehicle may not always be connected
 
 
 class DCChargerOutputPower(ReadOnlySensor, HybridInverter):
@@ -1916,6 +1918,7 @@ class DCChargerVehicleSoC(ReadOnlySensor, HybridInverter):
             precision=1,
             protocol_version=ProtocolVersion.V1_8,
         )
+        self.monitorable = False  # vehicle may not always be connected
 
 
 class DCChargerCurrentChargingCapacity(ReadOnlySensor, HybridInverter):
