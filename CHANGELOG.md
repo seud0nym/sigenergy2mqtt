@@ -24,6 +24,7 @@
 - The /health endpoint always returned mqtt_connected and modbus_connected as null instead of actual state (#378)
 - Writes to the PCS power dispatch registers (Active/Reactive Power Fixed Adjustment, Active Power Percentage Adjustment, Q/S Adjustment, Power Factor Adjustment and their per-phase equivalents) were refused when Remote EMS Control Mode *was* PCS Remote Control Mode, and accepted in every other mode. They are now accepted in PCS Remote Control Mode, refused in other modes unless `no-ems-mode-check` is set, and a successful write to Remote EMS Control Mode is used for this check immediately rather than waiting for the next scan (#382)
 - DC Charger vehicle sensors are no longer monitored so that they do not report as overdue when vehicle not connected
+- Spurious `no acknowledgement of publish_discovery_async received??` warnings when Home Assistant comes online. Acknowledgements that arrived late in the wait were reported as missing, child devices republished discovery and sensor states that their parent device had already republished, and per-sensor availability and attribute publishes blocked the event loop while waiting for the broker (#389)
 
 ---
 

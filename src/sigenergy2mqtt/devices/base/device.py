@@ -572,7 +572,10 @@ class Device(HaPublisherMixin, dict[str, str | list[str]]):
             mqtt_client:  The MQTT client to subscribe on.
             mqtt_handler: The MqttHandler that manages topic-to-callback routing.
         """
-        if active_config.home_assistant.enabled:
+        # Only a top-level device handles HA status changes: its handler republishes the
+        # discovery and sensor states of all its children, so a child handling them too
+        # would republish the same messages again (once per level of nesting).
+        if active_config.home_assistant.enabled and self.parent_device is None:
             result = mqtt_handler.register(mqtt_client, f"{active_config.home_assistant.discovery_prefix}/status", self.on_ha_state_change)
             logger.debug(f"{self.log_identity} subscribed to topic {active_config.home_assistant.discovery_prefix}/status for Home Assistant state changes ({result=})")
         for sensor in self.sensors.values():

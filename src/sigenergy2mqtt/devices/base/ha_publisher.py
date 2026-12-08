@@ -113,9 +113,21 @@ class HaPublisherMixin(abc.ABC):
             logger.debug(f"{self.log_identity} received online state from Home Assistant ({source=}): Republishing discovery and forcing republish of all sensors in {seconds:.1f}s")
             try:
                 await asyncio.sleep(seconds)  # https://www.home-assistant.io/integrations/mqtt/#birth-and-last-will-messages
-                await mqtt_handler.wait_for(2, self.name, self.publish_discovery_async, mqtt_client, clean=False)
+                # This handler republishes the whole device tree (children do not handle HA
+                # status themselves), so one failure must not stop the rest being republished.
+                try:
+                    await mqtt_handler.wait_for(5, self.name, self.publish_discovery_async, mqtt_client, clean=False)
+                except Exception as exc:
+                    logger.warning(f"{self.log_identity} failed to republish discovery after Home Assistant came online: {exc!r}")
+                failures: list[str] = []
                 for sensor in self.get_all_sensors(search_children=True).values():
-                    await sensor.publish(mqtt_client, transport, republish=True)
+                    try:
+                        await sensor.publish(mqtt_client, transport, republish=True)
+                    except Exception as exc:
+                        logger.debug(f"{sensor.log_identity} failed to republish after Home Assistant came online: {exc!r}")
+                        failures.append(sensor.log_identity)
+                if failures:
+                    logger.warning(f"{self.log_identity} {len(failures)} sensor(s) failed to republish after Home Assistant came online (first: {failures[0]})")
                 return True
             except asyncio.CancelledError:
                 logger.debug(f"{self.log_identity} on_ha_state_change sleep interrupted")

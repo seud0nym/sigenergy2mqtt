@@ -296,6 +296,29 @@ class TestMqttHandler:
         loop.close()
 
     @pytest.mark.asyncio
+    async def test_wait_for_acknowledged_after_deadline_while_loop_was_blocked(self, caplog):
+        """An acknowledgement that arrived while the loop was busy past the deadline is not a timeout."""
+        handler = MqttHandler("test_client", MagicMock(), asyncio.get_running_loop())
+
+        mock_info = MagicMock(spec=mqtt.MQTTMessageInfo)
+        mock_info.mid = 321
+        mock_method = MagicMock(return_value=mock_info)
+        mock_method.__name__ = "test_method"
+
+        async def ack_then_block():
+            await asyncio.sleep(0.05)
+            handler.on_response(321, "publish", MagicMock())
+            time.sleep(0.3)  # Block the event loop past wait_for's deadline
+
+        blocker = asyncio.create_task(ack_then_block())
+        caplog.set_level(logging.WARNING, logger="paho.mqtt")
+        result = await handler.wait_for(0.2, "Test", mock_method)
+        await blocker
+
+        assert result is True
+        assert "no acknowledgement" not in caplog.text
+
+    @pytest.mark.asyncio
     async def test_wait_for_already_acknowledged(self):
         """Test wait_for when MID is already in mids list (handled before loop)."""
         modbus_client = MagicMock()
