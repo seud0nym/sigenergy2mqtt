@@ -64,21 +64,28 @@ def test_send_report_is_a_single_cloud_button() -> None:
     assert list(buttons) == [f"{button.unique_id}_on"]
     assert buttons[f"{button.unique_id}_on"]["name"] == "Send Report"
     assert buttons[f"{button.unique_id}_on"]["payload_press"] == "send"
+    assert buttons[f"{button.unique_id}_on"][DiscoveryKeys.ENABLED_BY_DEFAULT] is True
 
 
-def test_report_selects_default_to_yesterdays_energy_report() -> None:
+def test_report_selects_default_to_yesterdays_energy_report(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(active_config.home_assistant, "enabled_by_default", False)
     period, report_type, _ = _controls()
 
     assert period[DiscoveryKeys.OPTIONS] == ["Today", "Yesterday", "This Week", "Last Week", "This Month", "Last Month", "This Year", "Last Year"]
     assert report_type[DiscoveryKeys.OPTIONS] == ["Energy", "Power"]
     assert (period.selected, report_type.selected) == (ReportPeriod.YESTERDAY, ReportType.ENERGY)
+    assert period[DiscoveryKeys.ENABLED_BY_DEFAULT] is True
+    assert report_type[DiscoveryKeys.ENABLED_BY_DEFAULT] is True
 
 
-def test_report_controls_are_published_only_when_report_email_is_set() -> None:
+def test_report_controls_are_published_only_when_report_email_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(active_config.home_assistant, "enabled_by_default", False)
     assert all(sensor.publishable for sensor in _controls())
 
     active_config.cloud.report_email = ""
-    assert not any(sensor.publishable for sensor in _controls())
+    controls = _controls()
+    assert not any(sensor.publishable for sensor in controls)
+    assert all(sensor[DiscoveryKeys.ENABLED_BY_DEFAULT] is False for sensor in controls[:2])
 
 
 async def test_press_without_report_email_sends_nothing() -> None:

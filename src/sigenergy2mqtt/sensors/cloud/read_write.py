@@ -964,7 +964,7 @@ class GatewayGridConnectionStatus(CloudSensor):
 
 
 class GatewayGridConnectionControl(CloudWriteOnlySensor):
-    """"Go Off-Grid" and "Go On-Grid" buttons for the gateway.
+    """ "Go Off-Grid" and "Go On-Grid" buttons for the gateway.
 
     Pressing a button physically changes the site's grid connection. Availability
     in Home Assistant follows the polled gateway status and the plant's Modbus
@@ -1107,8 +1107,9 @@ class _ReportSetting(SelectSensorMixin, _PublishOnWriteSetting):
         self.monitorable = False
         self._report_values = values
         self._pending_value: int = values.index(default)
-        self[DiscoveryKeys.ENABLED_BY_DEFAULT] = True
-        if not active_config.cloud.report_email:
+        if active_config.cloud.report_email:
+            self[DiscoveryKeys.ENABLED_BY_DEFAULT] = True
+        else:
             self.publishable = False
 
     @property
@@ -1210,7 +1211,9 @@ class SendStatisticsReport(CloudWriteOnlySensor):
         )
         self._period = period
         self._report_type = report_type
-        if not active_config.cloud.report_email:
+        if active_config.cloud.report_email:
+            self[DiscoveryKeys.ENABLED_BY_DEFAULT] = True
+        else:
             self.publishable = False
 
     def get_attributes(self) -> dict[str, float | int | str]:
