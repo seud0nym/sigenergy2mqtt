@@ -592,6 +592,9 @@ class MySigenCloudAdapter:
         )
         data = envelope.get("data") if isinstance(envelope, dict) else None
         if isinstance(data, dict) and data.get("successful") is False:
+            # Counted like any other refused command; the cloud was reachable, so
+            # its availability (already recorded as true) is left unchanged.
+            await Metrics.cloud_query_error()
             error_code = data.get("errorCode")
             raise CloudControlRejectedError(
                 f"mySigen Cloud did not {'start' if enabled else 'stop'} charging (errorCode={error_code!r})",

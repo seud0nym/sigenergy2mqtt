@@ -1046,9 +1046,15 @@ async def test_unsuccessful_dc_charge_start_stop_raises_rejected_error(error_cod
         connect=AsyncMock(),
         set_dc_charge_enabled=AsyncMock(return_value={"code": 0, "msg": "success", "data": {"successful": False, "errorCode": error_code, "chargeStartTime": None}}),
     )
-    with pytest.raises(CloudControlRejectedError, match="did not start charging") as raised:
+    with (
+        patch("sigenergy2mqtt.cloud.mysigen_adapter.Metrics.cloud_query_error", new_callable=AsyncMock) as error_metric,
+        patch("sigenergy2mqtt.cloud.mysigen_adapter.Metrics.cloud_availability", new_callable=AsyncMock) as availability_metric,
+        pytest.raises(CloudControlRejectedError, match="did not start charging") as raised,
+    ):
         await adapter.set_dc_charge_enabled(True, dc_sn="DC1")
     assert raised.value.vendor_code == vendor_code
+    error_metric.assert_awaited_once_with()
+    availability_metric.assert_awaited_once_with(True)
 
 
 @pytest.mark.asyncio
