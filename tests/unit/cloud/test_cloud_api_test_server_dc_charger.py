@@ -97,11 +97,14 @@ async def test_dc_charge_start_stop_round_trips_through_adapter() -> None:
     api = _api()
     async with _adapter(api) as adapter:
         api.dc_status = api.dc_charge_realtime["seccRunState"] = 1  # plugged in
-        await adapter.set_dc_charge_enabled(True, dc_sn=DC_CHARGER_SERIAL)
+        started = await adapter.set_dc_charge_enabled(True, dc_sn=DC_CHARGER_SERIAL)
+        assert started["data"]["successful"] is True
+        assert isinstance(started["data"]["chargeStartTime"], int)
         assert await adapter.dc_status(DC_CHARGER_SERIAL) == 3
         assert (await adapter.dc_charge_realtime(DC_CHARGER_SERIAL))["seccRunState"] == 3
 
-        await adapter.set_dc_charge_enabled(False, dc_sn=DC_CHARGER_SERIAL)
+        stopped = await adapter.set_dc_charge_enabled(False, dc_sn=DC_CHARGER_SERIAL)
+        assert stopped["data"] == {"successful": True, "errorCode": None, "chargeStartTime": None}
         assert await adapter.dc_status(DC_CHARGER_SERIAL) == 6
         assert (await adapter.dc_charge_realtime(DC_CHARGER_SERIAL))["seccRunState"] == 6
 
