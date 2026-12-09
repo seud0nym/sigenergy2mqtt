@@ -984,7 +984,7 @@ async def test_dc_charger_operations_delegate_to_cloud_client() -> None:
         dc_charge_mode_soc_range=AsyncMock(return_value={"socUpperLimit": 100.0}),
         dc_charge_mode=AsyncMock(return_value={"chargeMode": 1}),
         set_dc_charge_mode=AsyncMock(return_value={"code": 0}),
-        set_dc_charge_enabled=AsyncMock(return_value={"code": 0}),
+        set_dc_charge_enabled=AsyncMock(return_value={"code": 0, "msg": "success", "data": {"successful": True, "errorCode": None, "chargeStartTime": None}}),
         energy_profile_setting=AsyncMock(return_value={"pvPriority": []}),
         set_surplus_pv_priority=AsyncMock(return_value={"code": 0}),
         dc_status=AsyncMock(return_value=0),
@@ -1034,6 +1034,21 @@ async def test_rejected_dc_charger_writes_raise_rejected_error() -> None:
         await adapter.set_surplus_pv_priority(6)
     with pytest.raises(CloudControlRejectedError):
         await adapter.set_dc_charge_enabled(True, dc_sn="DC1")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("error_code", "vendor_code"), [("E42", "E42"), (None, None)])
+async def test_unsuccessful_dc_charge_start_stop_raises_rejected_error(error_code, vendor_code) -> None:
+    adapter = MySigenCloudAdapter("delegated@example.com", "secret", "eu")
+    adapter._client = SimpleNamespace(  # type: ignore[reportPrivateUsage]
+        base_url="https://api.sigenergy.cloud/",
+        region="testing",
+        connect=AsyncMock(),
+        set_dc_charge_enabled=AsyncMock(return_value={"code": 0, "msg": "success", "data": {"successful": False, "errorCode": error_code, "chargeStartTime": None}}),
+    )
+    with pytest.raises(CloudControlRejectedError, match="did not start charging") as raised:
+        await adapter.set_dc_charge_enabled(True, dc_sn="DC1")
+    assert raised.value.vendor_code == vendor_code
 
 
 @pytest.mark.asyncio

@@ -606,15 +606,18 @@ class CloudApiTestServer:
             "maximumDischargeCutoffSoc": 99,
         }
         self.dc_status = 0
-        # Not captured yet: field names follow solidfox/homeassistant-sigenergy-cloud,
-        # and the values describe an idle charger consistent with the other responses.
+        # Fields as captured for issue #384; the values describe an idle charger
+        # consistent with the other responses.
         self.dc_charge_realtime = {
             "seccRunState": 0,
-            "vehicleSoc": 0,
+            "singleChargePower": 0.0,
+            "vehicleSoc": 0.0,
             "pileOutputPower": 0.0,
             "chargingOutputCurrent": 0.0,
+            "batteryVoltage": 0.0,
+            "timeRemainingOnCharging": 0,
+            "timeRemainingStr": "00:00:00",
             "chargingStartTime": 0,
-            "singleChargePower": 0.0,
             "totalChargeEnergy": 781.68,
         }
         self.dc_energy_totals = {"monthlyEnergy": 128.24, "weeklyEnergy": 41.63, "lifetimeEnergy": 781.68}
@@ -1153,10 +1156,12 @@ class CloudApiTestServer:
     async def set_dc_charge_enabled(self, request: web.Request) -> web.Response:
         """Start (enable=0) or stop (enable=1) charging, as the app's Start/Stop button does.
 
-        Not captured yet: the request follows solidfox/homeassistant-sigenergy-cloud.
-        The response the real API gives when there is nothing to start or stop is
-        unknown, so every valid request is accepted and simulated: starting reports
-        Charging (3), and stopping a charging session reports Ended (6).
+        The request and response follow the mySigen web app captures supplied for
+        issue #384. There, the charger reported Preparing (2) just after a start,
+        then insulation detection (10), and Charging (3) about 40 seconds later.
+        The response when there is nothing to start or stop has not been captured,
+        so every valid request is accepted and simulated: starting reports
+        Charging (3) at once, and stopping a charging session reports Ended (6).
         """
         if (response := await self._dc_query_error(request)) is not None:
             return response
@@ -1171,7 +1176,7 @@ class CloudApiTestServer:
             state = self.dc_status
         self.dc_status = state
         self.dc_charge_realtime["seccRunState"] = state
-        return self._success(True)
+        return self._success({"successful": True, "errorCode": None, "chargeStartTime": int(time.time()) if enable == "0" else None})
 
     async def get_dc_surplus_pv_charge_mode(self, request: web.Request) -> web.Response:
         if (response := await self._dc_query_error(request)) is not None:

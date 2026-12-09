@@ -579,13 +579,25 @@ class MySigenCloudAdapter:
         A cooldown raises :class:`CloudControlRateLimitedError` rather than delaying
         the command, because charging that starts or stops long after the button
         was pressed could surprise whoever pressed it.
+
+        The app's captured responses (issue #384) report the outcome in ``data``:
+        ``{"successful": true, "errorCode": null, "chargeStartTime": ...}``. A
+        ``successful`` of false raises :class:`CloudControlRejectedError`.
         """
-        return await self._cloud_operation(
+        envelope = await self._cloud_operation(
             lambda: self._client.set_dc_charge_enabled(enabled, dc_sn=dc_sn),
             reject_api_errors=True,
             operation_name="set_dc_charge_enabled",
             wait_for_rate_limit=False,
         )
+        data = envelope.get("data") if isinstance(envelope, dict) else None
+        if isinstance(data, dict) and data.get("successful") is False:
+            error_code = data.get("errorCode")
+            raise CloudControlRejectedError(
+                f"mySigen Cloud did not {'start' if enabled else 'stop'} charging (errorCode={error_code!r})",
+                vendor_code=None if error_code is None else str(error_code),
+            )
+        return envelope
 
     async def energy_profile_setting(self) -> dict[str, Any]:
         return await self._cloud_operation(self._client.energy_profile_setting)

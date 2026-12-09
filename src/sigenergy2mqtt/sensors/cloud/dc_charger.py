@@ -391,10 +391,11 @@ class DcChargerV2xDischargeCutoffSoc(_DcChargeModeValue):
 class DcChargerCloudStartStop(CloudWriteOnlySensor):
     """ "Start Charging" and "Stop Charging" buttons sent through the mySigen cloud.
 
-    These are the commands of the app's Start/Stop button. They are an alternative
-    to the Modbus DC Charger Stop/Start buttons, which with some vehicles end the
-    charging session so that it cannot be resumed without replugging the cable
-    (https://github.com/seud0nym/sigenergy2mqtt/issues/384).
+    These are the commands of the app's Start/Stop button, confirmed by mySigen web
+    app captures supplied for https://github.com/seud0nym/sigenergy2mqtt/issues/384.
+    They are an alternative to the Modbus DC Charger Stop/Start buttons, which with
+    some vehicles end the charging session so that it cannot be resumed without
+    replugging the cable.
     """
 
     def __init__(self, plant_index: int, station_id: str, sn: str, index: int) -> None:
@@ -443,9 +444,10 @@ class DcChargerCloudStartStop(CloudWriteOnlySensor):
 class DcChargerStatusCode(_EnumStateMixin, _DcChargerSensorMixin, CloudSensor):
     """device/dcevse/status, labelled with the Modbus DC charger Running State codes.
 
-    0 (Idle) was captured from an idle charger. solidfox/homeassistant-sigenergy-cloud
-    treats 1 as plugged in and ready, 2 as preparing and 3 as charging, which agree
-    with the Modbus codes; the other codes are assumed to match.
+    0 (Idle) was captured from an idle charger, and 2 (Preparing) and 3 (Charging)
+    around a start and stop (issue #384). solidfox/homeassistant-sigenergy-cloud
+    treats 1 as plugged in and ready, which agrees with the Modbus codes; the other
+    codes are assumed to match.
     """
 
     options_translation_class = "DCChargerRunningState"
@@ -664,8 +666,10 @@ class DcChargerPrimaryVehicleBatteryCapacity(_DcChargerVehicle):
 
 
 # --- Live charging values (device/dcevse/charge/realtime) ---------------------------
-# Field meanings follow solidfox/homeassistant-sigenergy-cloud. No capture of this
-# endpoint during a charging session has been seen yet, so they are unverified.
+# Field meanings follow solidfox/homeassistant-sigenergy-cloud, and agree with the
+# captures of a charging session supplied for issue #384: pileOutputPower in kW
+# (0.745 at 355 V and 2.1 A), vehicleSoc in %, and singleChargePower matching the
+# session record's energy in kWh.
 
 
 class DcChargerSeccRunState(_EnumStateMixin, _DcChargerSensorMixin, CloudSensor):
