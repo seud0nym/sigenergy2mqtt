@@ -160,7 +160,7 @@ python3 -m build || exit
 python3 -m twine check dist/* || exit
 
 if [[ $skip_extras = n ]]; then
-    . $DIR/build-docker-check
+    . scripts/build-docker-check
 fi
 
 if [[ -e ../home-assistant-addons/sigenergy2mqtt/config.yaml ]]; then
