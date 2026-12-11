@@ -12,6 +12,8 @@
 ### Changed
 
 - Updated pycryptodome from 4.5.0 to 4.7.0
+- Updated pydantic-settings from 2.16.3 to 2.16.4
+- Updated pymodbus from 3.16.2 to 3.16.3
 - Cloud API requests now identify as mySigen web app 4.4.0 (was 4.2.0) with current browser headers, and send a per-session `Sg-Session` identifier as the app does
 - `sanity-check-failures-increment` now defaults to `true`, so sensors that repeatedly fail their sanity check are disabled once they reach their `max-failures` threshold. Set it to `false` if excessive sanity check failures are causing sensors to be disabled (#374)
 
