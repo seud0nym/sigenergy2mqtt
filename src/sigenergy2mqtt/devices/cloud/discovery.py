@@ -45,7 +45,18 @@ class CloudDiscovery:
 
     @property
     def has_battery(self) -> bool:
-        return any(device.get("deviceType") == "Battery" for device in self.device_list)
+        return self._has_device_type("Battery")
+
+    @property
+    def has_ac_charger(self) -> bool:
+        return self._has_device_type("AcCharger")
+
+    @property
+    def has_dc_charger(self) -> bool:
+        return self._has_device_type("DcCharger")
+
+    def _has_device_type(self, device_type: str) -> bool:
+        return any(device.get("deviceType") == device_type for device in self.device_list)
 
 
 async def _discover_cloud_gateway_info(cloud_port: CloudControlPort) -> dict[str, Any] | None:

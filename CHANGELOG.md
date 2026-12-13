@@ -1,6 +1,14 @@
 <!-- git log [since tag]..HEAD --oneline -->
 # Changelog 
 
+[Unreleased]
+
+### Fixed
+
+- Statistics reports sent with the Send Report button now have the same columns as reports emailed by the mySigen app for plants with EV chargers. The From EVDC and To EVDC columns (or From/To EVDC in power reports) are included when the plant has a DC charger, and the To EVAC column (or EVAC Charging Power) when it has an AC charger, in the app's column order. The 3rd Inv Production column is still always included, because the cloud does not report whether a third-party inverter is present
+
+---
+
 [2026.12.12] - 2026-12-12
 
 ### Added

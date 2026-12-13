@@ -7,7 +7,7 @@ import pytest
 
 from sigenergy2mqtt.cloud.exceptions import CloudControlRejectedError
 from sigenergy2mqtt.cloud.models import StatisticsReport
-from sigenergy2mqtt.cloud.reports import ReportPeriod, ReportType
+from sigenergy2mqtt.cloud.reports import ReportDevice, ReportPeriod, ReportType
 from sigenergy2mqtt.config import active_config
 from sigenergy2mqtt.config.models.cloud import CloudConfig
 from sigenergy2mqtt.sensors.base import CloudWriteOnlySensor, DiscoveryKeys
@@ -107,6 +107,22 @@ async def test_pressing_the_button_requests_yesterdays_energy_report_by_default(
     assert report.email == "reports@example.com"
     assert (report.start_date, report.end_date) == (date(2026, 12, 7), date(2026, 12, 7))
     assert (report.date_flag, report.query_type) == (1, 2)
+
+
+async def test_report_includes_the_plants_optional_device_columns() -> None:
+    period = StatisticsReportPeriod(0, STATION)
+    report_type = StatisticsReportType(0, STATION)
+    button = SendStatisticsReport(0, STATION, period, report_type, {ReportDevice.EVDC})
+    button.configure_mqtt_topics("cloud-device")
+    button._publish_message = MagicMock(return_value=True)  # type: ignore[method-assign]
+    port = FakeCloudControlPort()
+
+    assert await _press(button, port) is True
+
+    report = _sent(port)
+    assert ("evdcDischarge", "evdcCharge") == report.keys[4:6]
+    assert "evacCharge" not in report.keys
+    assert "tpInverterEnergy" not in report.keys
 
 
 async def test_selected_period_and_type_are_used_and_published_immediately() -> None:
