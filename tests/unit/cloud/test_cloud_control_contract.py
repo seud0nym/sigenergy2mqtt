@@ -278,6 +278,18 @@ async def test_station_home_delegates_to_cloud_client(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("error", [TypeError("'NoneType' object is not subscriptable"), KeyError("stationId")])
+async def test_malformed_station_home_is_reported_as_unavailable(
+    mysigen_adapter: MySigenCloudAdapter,
+    error: Exception,
+) -> None:
+    mysigen_adapter._client.refresh_station.side_effect = error  # type: ignore[reportPrivateUsage]
+
+    with pytest.raises(CloudControlUnavailableError, match="malformed station summary"):
+        await mysigen_adapter.station_home()
+
+
+@pytest.mark.asyncio
 async def test_gateway_info_delegates_to_cloud_client(
     mysigen_adapter: MySigenCloudAdapter,
 ) -> None:

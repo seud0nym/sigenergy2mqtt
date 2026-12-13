@@ -237,8 +237,15 @@ class MySigenCloudAdapter:
         logger.info(f"Disconnected from {self._client.base_url} unofficial mySigen Cloud API v{MySigenCloudAdapter.APP_VERSION} (region={self._client.region})")
 
     async def station_home(self) -> dict[str, Any]:
-        """Return the station summary, including which equipment the plant has."""
-        return await self._cloud_operation(self._client.refresh_station)
+        """Return the station summary, including which equipment the plant has.
+
+        A summary without the station's data is reported as unavailable, so
+        that callers treating it as optional can carry on without it.
+        """
+        try:
+            return await self._cloud_operation(self._client.refresh_station)
+        except (KeyError, TypeError) as exc:
+            raise CloudControlUnavailableError(f"malformed station summary: {exc!r}") from exc
 
     async def device_list(self) -> list[dict[str, Any]]:
         """Return app topology devices in the official cloud API shape."""
