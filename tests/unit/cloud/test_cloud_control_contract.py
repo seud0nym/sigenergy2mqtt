@@ -45,6 +45,7 @@ def mysigen_adapter() -> MySigenCloudAdapter:
     adapter._client = SimpleNamespace(  # type: ignore[reportPrivateUsage]
         base_url="https://api.sigenergy.cloud/",
         region="testing",
+        station_id="123",
         connect=AsyncMock(),
         close=AsyncMock(),
         set_instant_manual_control=AsyncMock(),
@@ -286,8 +287,35 @@ async def test_malformed_station_home_is_reported_as_unavailable(
 ) -> None:
     mysigen_adapter._client.station_home.return_value = home  # type: ignore[reportPrivateUsage]
 
+    with patch("sigenergy2mqtt.cloud.mysigen_adapter.Metrics.cloud_query_error", new_callable=AsyncMock) as query_error, pytest.raises(CloudControlUnavailableError, match="malformed station summary"):
+        await mysigen_adapter.station_home()
+    query_error.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [KeyError("stationId"), TypeError("'NoneType' object is not subscriptable")])
+async def test_station_home_reconnect_errors_are_reported_as_unavailable(
+    mysigen_adapter: MySigenCloudAdapter,
+    error: Exception,
+) -> None:
+    # A reconnect during the read re-runs refresh_station(), which indexes the summary.
+    mysigen_adapter._client.station_home.side_effect = error  # type: ignore[reportPrivateUsage]
+
     with pytest.raises(CloudControlUnavailableError, match="malformed station summary"):
         await mysigen_adapter.station_home()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("station_id", [None, 456, "456"])
+async def test_station_home_for_another_station_is_reported_as_unavailable(
+    mysigen_adapter: MySigenCloudAdapter,
+    station_id: Any,
+) -> None:
+    mysigen_adapter._client.station_home.return_value = {"stationId": station_id, "hasThirdInverter": False}  # type: ignore[reportPrivateUsage]
+
+    with patch("sigenergy2mqtt.cloud.mysigen_adapter.Metrics.cloud_query_error", new_callable=AsyncMock) as query_error, pytest.raises(CloudControlUnavailableError, match="not the connected station"):
+        await mysigen_adapter.station_home()
+    query_error.assert_awaited_once_with()
 
 
 @pytest.mark.asyncio

@@ -240,13 +240,22 @@ class MySigenCloudAdapter:
         """Return the station summary, including which equipment the plant has.
 
         The client's cached station ID is left alone: it stays the one the
-        plant was matched with at connect. A summary without the station's
-        data is reported as unavailable, so that callers treating it as
-        optional can carry on without it.
+        plant was matched with at connect. A summary that is malformed, or is
+        for a station other than that one, is reported as unavailable, so
+        that callers treating it as optional can carry on without it.
         """
-        home = await self._cloud_operation(self._client.station_home)
+        try:
+            home = await self._cloud_operation(self._client.station_home)
+        except (KeyError, TypeError) as exc:
+            # A reconnect inside the operation re-reads the summary through refresh_station().
+            raise CloudControlUnavailableError(f"malformed station summary: {exc!r}") from exc
         if not isinstance(home, dict) or not home:
+            await Metrics.cloud_query_error()
             raise CloudControlUnavailableError(f"malformed station summary: {home!r}")
+        station_id = self._client.station_id
+        if station_id is None or str(home.get("stationId")) != station_id:
+            await Metrics.cloud_query_error()
+            raise CloudControlUnavailableError(f"station summary is for station {home.get('stationId')!r}, not the connected station {station_id!r}")
         return home
 
     async def device_list(self) -> list[dict[str, Any]]:
