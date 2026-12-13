@@ -5,7 +5,7 @@
 
 ### Fixed
 
-- Statistics reports sent with the Send Report button now have the same columns as reports emailed by the mySigen app, which chooses them from the plant's equipment. The From EVDC and To EVDC columns (From/To EVDC in power reports) are included when the plant has a DC charger, To EVAC (EVAC Charging Power) when it has an AC charger, and 3rd Inv Production only when it has a third-party inverter, in the app's column order. The Revenue heading now shows the station currency, e.g. `Revenue(A$)`
+- Statistics reports sent with the Send Report button now have the same columns as reports emailed by the mySigen app, which chooses them from the plant's equipment. The From EVDC and To EVDC columns (From/To EVDC in power reports) are included when the plant has a DC charger, To EVAC (EVAC Charging Power) when it has an AC charger, and 3rd Inv Production only when it has a third-party inverter, in the app's column order
 
 ---
 

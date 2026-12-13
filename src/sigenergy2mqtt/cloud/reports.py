@@ -116,18 +116,14 @@ def statistics_report(
     email: str,
     today: date,
     devices: Collection[ReportDevice] = (),
-    currency: str | None = None,
 ) -> StatisticsReport:
     """Build the request for *period*, relative to *today*.
 
     The report has the columns every plant has, plus those for the optional
-    *devices* the plant has. The Revenue heading shows the *currency*, as the
-    app's does (e.g. ``Revenue(A$)``).
+    *devices* the plant has.
     """
     start, end = report_dates(period, today)
     columns = [(key, title) for key, title, device in _COLUMNS[report_type] if device is None or device in devices]
-    if currency:
-        columns = [(key, f"{title}({currency})" if key == "profit" else title) for key, title in columns]
     return StatisticsReport(
         email=email,
         start_date=start,

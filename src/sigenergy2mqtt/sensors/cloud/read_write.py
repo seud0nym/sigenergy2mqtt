@@ -1187,9 +1187,8 @@ class SendStatisticsReport(CloudWriteOnlySensor):
     The report covers the Report Period: today (hourly), yesterday, the
     current week, month or year to date, or the previous complete week,
     month or year. It contains the Report Type, with the columns for the
-    plant's optional *devices* and Revenue in its *currency*, and is sent to
-    ``cloud.report-email``. The report controls are not published unless
-    that option is set.
+    plant's optional *devices*, and is sent to ``cloud.report-email``. The
+    report controls are not published unless that option is set.
     """
 
     def __init__(
@@ -1199,7 +1198,6 @@ class SendStatisticsReport(CloudWriteOnlySensor):
         period: StatisticsReportPeriod,
         report_type: StatisticsReportType,
         devices: Collection[ReportDevice] = (),
-        currency: str | None = None,
     ) -> None:
         object_id, unique_id = _identity(plant_index, station_id, "statistics_report")
         super().__init__(
@@ -1222,7 +1220,6 @@ class SendStatisticsReport(CloudWriteOnlySensor):
         self._period = period
         self._report_type = report_type
         self._devices = frozenset(devices)
-        self._currency = currency
         if active_config.cloud.report_email:
             self[DiscoveryKeys.ENABLED_BY_DEFAULT] = True
         else:
@@ -1244,7 +1241,7 @@ class SendStatisticsReport(CloudWriteOnlySensor):
         if not email:
             logger.error(f"{self.log_identity} cannot send report: cloud report-email is not configured")
             return False
-        report = statistics_report(ReportPeriod(self._period.selected), ReportType(self._report_type.selected), email, date.today(), self._devices, self._currency)
+        report = statistics_report(ReportPeriod(self._period.selected), ReportType(self._report_type.selected), email, date.today(), self._devices)
         description = f"{ReportType(report.query_type).name.lower()} report for {report.start_date:%Y-%m-%d} to {report.end_date:%Y-%m-%d}"
         if not await port.send_statistics_report(report):
             logger.warning(f"{self.log_identity} cloud did not accept the request for the {description}")
