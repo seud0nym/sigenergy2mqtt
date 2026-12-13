@@ -244,6 +244,8 @@ class MySigenCloudAdapter:
         for a station other than that one, is reported as unavailable, so
         that callers treating it as optional can carry on without it.
         """
+        # Taken before the read, which may log in again and pick up a different station.
+        expected = self._client.station_id
         try:
             home = await self._cloud_operation(self._client.station_home)
         except (KeyError, TypeError) as exc:
@@ -252,7 +254,7 @@ class MySigenCloudAdapter:
         if not isinstance(home, dict) or not home:
             await Metrics.cloud_query_error()
             raise CloudControlUnavailableError(f"malformed station summary: {home!r}")
-        station_id = self._client.station_id
+        station_id = expected if expected is not None else self._client.station_id
         if station_id is None or str(home.get("stationId")) != station_id:
             await Metrics.cloud_query_error()
             raise CloudControlUnavailableError(f"station summary is for station {home.get('stationId')!r}, not the connected station {station_id!r}")

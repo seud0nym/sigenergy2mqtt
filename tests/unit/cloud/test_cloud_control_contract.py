@@ -306,6 +306,22 @@ async def test_station_home_reconnect_errors_are_reported_as_unavailable(
 
 
 @pytest.mark.asyncio
+async def test_station_home_after_a_login_to_another_station_is_reported_as_unavailable(
+    mysigen_adapter: MySigenCloudAdapter,
+) -> None:
+    client = mysigen_adapter._client  # type: ignore[reportPrivateUsage]
+
+    async def relogin_to_another_station() -> dict[str, Any]:
+        client.station_id = "456"
+        return {"stationId": 456, "hasThirdInverter": False}
+
+    client.station_home.side_effect = relogin_to_another_station
+
+    with pytest.raises(CloudControlUnavailableError, match="not the connected station '123'"):
+        await mysigen_adapter.station_home()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("station_id", [None, 456, "456"])
 async def test_station_home_for_another_station_is_reported_as_unavailable(
     mysigen_adapter: MySigenCloudAdapter,
