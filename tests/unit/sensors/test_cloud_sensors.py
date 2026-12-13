@@ -55,6 +55,7 @@ class FakeCloudControlPort:
         self.command = None
         self.clear_instant_override = AsyncMock(side_effect=self._clear)
         self.device_list = AsyncMock()
+        self.station_home = AsyncMock(return_value={})
         self.send_statistics_report = AsyncMock(return_value=True)
         self.device_dynamic_info = AsyncMock()
         self.device_static_info = AsyncMock()

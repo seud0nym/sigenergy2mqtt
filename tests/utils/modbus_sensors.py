@@ -267,6 +267,9 @@ class DummyCloudControlPort(CloudControlPort):
     async def device_list(self) -> list[dict[str, Any]]:
         return []
 
+    async def station_home(self) -> dict[str, Any]:
+        return {}
+
     async def gateway_info(self) -> dict[str, Any]:
         return self._server.gateway_info
 

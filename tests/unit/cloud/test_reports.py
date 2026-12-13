@@ -130,3 +130,10 @@ def test_all_optional_devices_follow_the_app_order() -> None:
     assert power.keys == ("solarPower", "loadPower", "batteryPower", "evdcPower", "gridPower", "evacPower", "generatorPower", "tpInverterPower")
     assert len(energy.titles) == len(energy.keys) + 1
     assert len(power.titles) == len(power.keys) + 1
+
+
+def test_revenue_heading_shows_the_currency_as_the_app_does() -> None:
+    report = statistics_report(ReportPeriod.LAST_MONTH, ReportType.ENERGY, "owner@example.com", date(2026, 12, 8), currency="A$")
+
+    assert report.titles[-1] == "Revenue(A$)"
+    assert report.keys[-1] == "profit"

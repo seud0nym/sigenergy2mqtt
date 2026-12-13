@@ -92,6 +92,7 @@ def mysigen_adapter() -> MySigenCloudAdapter:
             }
         ),
         gateway_info=AsyncMock(return_value={"snCode": "GATEWAY"}),
+        refresh_station=AsyncMock(return_value={"stationId": 123, "hasThirdInverter": True}),
         gateway_status=AsyncMock(return_value={"onOffGridStatus": 0}),
         set_gateway_off_grid=AsyncMock(return_value={"code": 0, "data": 0}),
         send_statistics_report=AsyncMock(return_value=True),
@@ -266,6 +267,14 @@ def test_mysigen_adapter_satisfies_port_and_reports_capabilities(
     assert mysigen_adapter.capabilities.min_duration == timedelta(minutes=1)
     assert mysigen_adapter.capabilities.max_duration == timedelta(minutes=1440)
     assert not mysigen_adapter.capabilities.supports(ControlFeature.SCHEDULING)
+
+
+@pytest.mark.asyncio
+async def test_station_home_delegates_to_cloud_client(
+    mysigen_adapter: MySigenCloudAdapter,
+) -> None:
+    assert await mysigen_adapter.station_home() == {"stationId": 123, "hasThirdInverter": True}
+    mysigen_adapter._client.refresh_station.assert_awaited_once_with()  # type: ignore[reportPrivateUsage]
 
 
 @pytest.mark.asyncio

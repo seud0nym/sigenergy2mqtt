@@ -236,6 +236,10 @@ class MySigenCloudAdapter:
         await Metrics.cloud_connection(connected=False)
         logger.info(f"Disconnected from {self._client.base_url} unofficial mySigen Cloud API v{MySigenCloudAdapter.APP_VERSION} (region={self._client.region})")
 
+    async def station_home(self) -> dict[str, Any]:
+        """Return the station summary, including which equipment the plant has."""
+        return await self._cloud_operation(self._client.refresh_station)
+
     async def device_list(self) -> list[dict[str, Any]]:
         """Return app topology devices in the official cloud API shape."""
         topology = await self._cloud_operation(self._client.device_topology)
