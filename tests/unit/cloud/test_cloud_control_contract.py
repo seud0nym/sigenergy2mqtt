@@ -4,6 +4,7 @@ import asyncio
 import time
 from datetime import date, timedelta
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -92,7 +93,7 @@ def mysigen_adapter() -> MySigenCloudAdapter:
             }
         ),
         gateway_info=AsyncMock(return_value={"snCode": "GATEWAY"}),
-        refresh_station=AsyncMock(return_value={"stationId": 123, "hasThirdInverter": True}),
+        station_home=AsyncMock(return_value={"stationId": 123, "hasThirdInverter": True}),
         gateway_status=AsyncMock(return_value={"onOffGridStatus": 0}),
         set_gateway_off_grid=AsyncMock(return_value={"code": 0, "data": 0}),
         send_statistics_report=AsyncMock(return_value=True),
@@ -274,16 +275,16 @@ async def test_station_home_delegates_to_cloud_client(
     mysigen_adapter: MySigenCloudAdapter,
 ) -> None:
     assert await mysigen_adapter.station_home() == {"stationId": 123, "hasThirdInverter": True}
-    mysigen_adapter._client.refresh_station.assert_awaited_once_with()  # type: ignore[reportPrivateUsage]
+    mysigen_adapter._client.station_home.assert_awaited_once_with()  # type: ignore[reportPrivateUsage]
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("error", [TypeError("'NoneType' object is not subscriptable"), KeyError("stationId")])
+@pytest.mark.parametrize("home", [None, {}, []])
 async def test_malformed_station_home_is_reported_as_unavailable(
     mysigen_adapter: MySigenCloudAdapter,
-    error: Exception,
+    home: Any,
 ) -> None:
-    mysigen_adapter._client.refresh_station.side_effect = error  # type: ignore[reportPrivateUsage]
+    mysigen_adapter._client.station_home.return_value = home  # type: ignore[reportPrivateUsage]
 
     with pytest.raises(CloudControlUnavailableError, match="malformed station summary"):
         await mysigen_adapter.station_home()

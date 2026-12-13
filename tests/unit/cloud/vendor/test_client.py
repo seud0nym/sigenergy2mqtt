@@ -537,3 +537,33 @@ async def test_client_debug_logs_envelope_calls(caplog: pytest.LogCaptureFixture
         assert "instant/manunal" in env_call[0].message
     finally:
         await session.close()
+
+
+@pytest.mark.asyncio
+async def test_station_home_leaves_the_connected_station_in_place() -> None:
+    session = aiohttp.ClientSession()
+    client = SigenergyCloudClient("user", "password", session=session)
+    try:
+        with aioresponses() as mocked:
+            mocked.post(
+                "https://api-eu.sigencloud.com/auth/oauth/token",
+                payload={"access_token": "access", "refresh_token": "refresh", "expires_in": 3600},
+            )
+            mocked.get(
+                "https://api-eu.sigencloud.com/device/owner/station/home",
+                payload={"code": 0, "data": {"stationId": "111", "acSnList": ["AC1"], "dcSnList": []}},
+            )
+            mocked.get(
+                "https://api-eu.sigencloud.com/device/owner/station/home",
+                payload={"code": 0, "data": {"stationId": None, "acSnList": [], "dcSnList": ["DC1"]}},
+            )
+
+            await client.connect()
+            home = await client.station_home()
+
+        assert home == {"stationId": None, "acSnList": [], "dcSnList": ["DC1"]}
+        assert client.station_id == "111"
+        assert client.ac_sns == ("AC1",)
+        assert client.dc_sns == ()
+    finally:
+        await session.close()
