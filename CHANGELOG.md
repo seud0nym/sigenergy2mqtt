@@ -1,7 +1,7 @@
 <!-- git log [since tag]..HEAD --oneline -->
 # Changelog 
 
-[Unreleased]
+[2026.12.13b3] - 2026-12-13
 
 ### Fixed
 
