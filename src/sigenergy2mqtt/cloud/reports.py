@@ -1,7 +1,8 @@
 """Statistics reports the cloud can email, as offered by the mySigen app."""
 
+from collections.abc import Collection
 from datetime import date, timedelta
-from enum import IntEnum
+from enum import IntEnum, StrEnum
 
 from .models import StatisticsReport
 
@@ -38,24 +39,43 @@ _DATE_FLAGS: dict[ReportPeriod, int] = {
     ReportPeriod.LAST_YEAR: 4,
 }
 
-# Series keys and column headings, as sent by the mySigen app
-_COLUMNS: dict[ReportType, tuple[tuple[str, str], ...]] = {
+class ReportDevice(StrEnum):
+    """Optional plant equipment that adds columns to a report."""
+
+    EVDC = "evdc"
+    EVAC = "evac"
+    GENERATOR = "generator"
+    THIRD_PARTY_INVERTER = "tp_inverter"
+
+
+# Series keys, column headings and the equipment each optional series needs,
+# in the mySigen app's column order (its series map, with Revenue last). The
+# app includes a series only when the plant has the equipment; Date heads the
+# first column.
+_COLUMNS: dict[ReportType, tuple[tuple[str, str, ReportDevice | None], ...]] = {
     ReportType.POWER: (
-        ("solarPower", "Solar Production (kW)"),
-        ("loadPower", "Load Consumed Power (kW)"),
-        ("batteryPower", "From/To Battery (kW)"),
-        ("gridPower", "From/To Grid (kW)"),
-        ("tpInverterPower", "3rd Inv Production Power (kW)"),
+        ("solarPower", "Solar Production (kW)", None),
+        ("loadPower", "Load Consumed Power (kW)", None),
+        ("batteryPower", "From/To Battery (kW)", None),
+        ("evdcPower", "From/To EVDC (kW)", ReportDevice.EVDC),
+        ("gridPower", "From/To Grid (kW)", None),
+        ("evacPower", "EVAC Charging Power (kW)", ReportDevice.EVAC),
+        ("generatorPower", "Generator Discharge Power (kW)", ReportDevice.GENERATOR),
+        ("tpInverterPower", "3rd Inv Production Power (kW)", ReportDevice.THIRD_PARTY_INVERTER),
     ),
     ReportType.ENERGY: (
-        ("solarEnergy", "Solar Production Energy (kWh)"),
-        ("loadConsumption", "Load Consumed Energy (kWh)"),
-        ("batteryCharge", "Battery Charge Energy (kWh)"),
-        ("batteryDischarge", "Battery Discharge Energy (kWh)"),
-        ("gridBuy", "Grid Imported Energy (kWh)"),
-        ("gridSell", "Grid Exported Energy (kWh)"),
-        ("tpInverterEnergy", "3rd Inv Production Energy (kWh)"),
-        ("profit", "Revenue"),
+        ("solarEnergy", "Solar Production Energy (kWh)", None),
+        ("loadConsumption", "Load Consumed Energy (kWh)", None),
+        ("batteryCharge", "Battery Charge Energy (kWh)", None),
+        ("batteryDischarge", "Battery Discharge Energy (kWh)", None),
+        ("evdcDischarge", "From EVDC (kWh)", ReportDevice.EVDC),
+        ("evdcCharge", "To EVDC (kWh)", ReportDevice.EVDC),
+        ("generatorDischarge", "From Generator (kWh)", ReportDevice.GENERATOR),
+        ("evacCharge", "To EVAC (kWh)", ReportDevice.EVAC),
+        ("gridBuy", "Grid Imported Energy (kWh)", None),
+        ("gridSell", "Grid Exported Energy (kWh)", None),
+        ("tpInverterEnergy", "3rd Inv Production Energy (kWh)", ReportDevice.THIRD_PARTY_INVERTER),
+        ("profit", "Revenue", None),
     ),
 }
 
@@ -90,10 +110,24 @@ def report_dates(period: ReportPeriod, today: date) -> tuple[date, date]:
     raise ValueError(f"unknown report period {period!r}")
 
 
-def statistics_report(period: ReportPeriod, report_type: ReportType, email: str, today: date) -> StatisticsReport:
-    """Build the request for *period*, relative to *today*."""
+def statistics_report(
+    period: ReportPeriod,
+    report_type: ReportType,
+    email: str,
+    today: date,
+    devices: Collection[ReportDevice] = (),
+    currency: str | None = None,
+) -> StatisticsReport:
+    """Build the request for *period*, relative to *today*.
+
+    The report has the columns every plant has, plus those for the optional
+    *devices* the plant has. The Revenue heading shows the *currency*, as the
+    app's does (e.g. ``Revenue(A$)``).
+    """
     start, end = report_dates(period, today)
-    columns = _COLUMNS[report_type]
+    columns = [(key, title) for key, title, device in _COLUMNS[report_type] if device is None or device in devices]
+    if currency:
+        columns = [(key, f"{title}({currency})" if key == "profit" else title) for key, title in columns]
     return StatisticsReport(
         email=email,
         start_date=start,

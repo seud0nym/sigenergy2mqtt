@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable
 
 from sigenergy2mqtt.cloud.port import CloudControlPort
+from sigenergy2mqtt.cloud.reports import ReportDevice
 from sigenergy2mqtt.common import ProtocolVersion
 from sigenergy2mqtt.config import active_config
 from sigenergy2mqtt.devices.base.device import Device
@@ -91,7 +92,7 @@ class CloudControl(Device):
         report_type = StatisticsReportType(plant_index, station_id)
         self._add_sensor(report_period)
         self._add_sensor(report_type)
-        self._add_sensor(SendStatisticsReport(plant_index, station_id, report_period, report_type))
+        self._add_sensor(SendStatisticsReport(plant_index, station_id, report_period, report_type, _report_devices(discovery), discovery.currency))
 
         for build_child in _CHILD_BUILDERS:
             if (child := build_child(plant_index, station_id, discovery)) is not None:
@@ -109,3 +110,21 @@ class CloudControl(Device):
         tasks = super().schedule(transport, mqtt_client)
         tasks.extend(child.recover_info(transport, mqtt_client, self) for child in self.children if isinstance(child, SigenCloudDevice) and child._pending_info)
         return tasks
+
+
+def _report_devices(discovery: CloudDiscovery) -> frozenset[ReportDevice]:
+    """Return the optional equipment whose columns the plant's reports include.
+
+    As the mySigen app decides, from the station summary (and the device list
+    for chargers). If the summary could not be read, the third-party inverter
+    column is included, as zeros where there is none. Generator columns are
+    left out: the app decides those from data the summary does not hold.
+    """
+    devices: set[ReportDevice] = set()
+    if discovery.has_third_party_inverter is not False:
+        devices.add(ReportDevice.THIRD_PARTY_INVERTER)
+    if discovery.has_dc_charger:
+        devices.add(ReportDevice.EVDC)
+    if discovery.has_ac_charger:
+        devices.add(ReportDevice.EVAC)
+    return frozenset(devices)

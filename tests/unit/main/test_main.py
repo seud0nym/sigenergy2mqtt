@@ -166,6 +166,7 @@ def test_cloud_control_plant_index_disables_ambiguous_unreadable_serials(caplog)
 async def test_unmatched_cloud_control_is_not_configured() -> None:
     _registered_inverter(2, sn="OTHER-SN")
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.device_list = AsyncMock(return_value=[{"deviceType": "Inverter", "serialNumber": "CLOUD-SN"}])
 
     device_list = cast(list[dict[str, Any]], await _discover_cloud_device_list(cloud_port))
@@ -176,6 +177,7 @@ async def test_unmatched_cloud_control_is_not_configured() -> None:
 async def test_matched_cloud_control_discovery_returns_device_list() -> None:
     _registered_inverter(2, sn="CLOUD-SN")
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.device_list = AsyncMock(return_value=[{"deviceType": "Inverter", "serialNumber": "CLOUD-SN"}])
 
     device_list = cast(list[dict[str, Any]], await _discover_cloud_device_list(cloud_port))
@@ -186,6 +188,7 @@ async def test_matched_cloud_control_discovery_returns_device_list() -> None:
 async def test_unreadable_local_serial_does_not_bind_cloud_control() -> None:
     _registered_inverter(2)
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.device_list = AsyncMock(return_value=[{"deviceType": "Inverter", "serialNumber": "CLOUD-SN"}])
 
     device_list = cast(list[dict[str, Any]], await _discover_cloud_device_list(cloud_port))
@@ -195,6 +198,7 @@ async def test_unreadable_local_serial_does_not_bind_cloud_control() -> None:
 @pytest.mark.asyncio
 async def test_cloud_control_discovery_failure_disables_cloud_control(caplog):
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.device_list = AsyncMock(side_effect=CloudControlAuthError("bad credentials"))
 
     with caplog.at_level(logging.WARNING):
@@ -210,6 +214,7 @@ async def test_cloud_discovery_keeps_inverter_for_matching_when_disabled(monkeyp
     monkeypatch.setattr(active_config.cloud, "discover_inverters", False, raising=False)
     _registered_inverter(2, sn="INV-1")
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.gateway_info = AsyncMock(return_value={"snCode": "GATEWAY"})
     cloud_port.device_list = AsyncMock(
         return_value=[
@@ -232,6 +237,7 @@ async def test_cloud_discovery_keeps_inverter_for_matching_when_disabled(monkeyp
 @pytest.mark.asyncio
 async def test_gateway_discovery_retries_transient_failures() -> None:
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.gateway_info = AsyncMock(
         side_effect=[
             CloudControlUnavailableError("temporary failure"),
@@ -249,6 +255,7 @@ async def test_gateway_discovery_retries_transient_failures() -> None:
 @pytest.mark.asyncio
 async def test_gateway_discovery_gives_up_after_bounded_retries(caplog) -> None:
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.gateway_info = AsyncMock(side_effect=CloudControlUnavailableError("persistent failure"))
 
     with (
@@ -274,6 +281,7 @@ async def test_gateway_discovery_does_not_retry_auth_or_rate_limits(
     error: CloudControlError,
 ) -> None:
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.gateway_info = AsyncMock(side_effect=error)
 
     with patch("sigenergy2mqtt.devices.cloud.discovery.asyncio.sleep", new_callable=AsyncMock) as sleep:
@@ -286,6 +294,7 @@ async def test_gateway_discovery_does_not_retry_auth_or_rate_limits(
 @pytest.mark.asyncio
 async def test_operational_mode_discovery_returns_options() -> None:
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     modes = {
         "defaultWorkingModes": [{"label": "Self Consumption", "value": "2"}],
         "energyProfileItems": [],
@@ -298,6 +307,7 @@ async def test_operational_mode_discovery_returns_options() -> None:
 @pytest.mark.asyncio
 async def test_operational_mode_discovery_leaves_payload_validation_to_device() -> None:
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.available_operational_modes = AsyncMock(return_value={"defaultWorkingModes": [], "energyProfileItems": []})
 
     assert (await discover_operational_modes(cloud_port, CloudDiscovery(device_list=[]))).operational_modes == {
@@ -339,6 +349,7 @@ def test_cloud_control_discovery_replaces_session_across_event_loops():
 @pytest.mark.asyncio
 async def test_cloud_control_transport_failure_disables_cloud_control() -> None:
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.device_list = AsyncMock(side_effect=ServerDisconnectedError())
 
     assert await _discover_cloud_device_list(cloud_port) is None
@@ -347,6 +358,7 @@ async def test_cloud_control_transport_failure_disables_cloud_control() -> None:
 @pytest.mark.asyncio
 async def test_cloud_control_close_failure_does_not_abort_startup(caplog):
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.gateway_info = AsyncMock(return_value=None)
     cloud_port.device_list = AsyncMock(return_value=[{"deviceType": "Inverter", "serialNumber": "SN-1"}])
     cloud_port.device_dynamic_info = AsyncMock(return_value={})
@@ -374,6 +386,7 @@ async def test_cloud_control_successful_setup_closes_once():
     from unittest.mock import call
 
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.gateway_info = AsyncMock(return_value=None)
     cloud_port.device_list = AsyncMock(return_value=[{"deviceType": "Inverter", "serialNumber": "SN-1"}])
     cloud_port.device_dynamic_info = AsyncMock(return_value={})
@@ -1263,6 +1276,7 @@ async def test_setup_devices_omits_cloud_control_when_discovery_fails(clean_conf
     clean_config.modbus[0].registers.read_write = False
     clean_config.modbus[0].registers.write_only = False
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.gateway_info = AsyncMock(return_value=None)
     cloud_port.device_list = AsyncMock(side_effect=CloudControlAuthError("bad credentials"))
     cloud_port.close = AsyncMock()
@@ -2104,6 +2118,7 @@ async def test_cloud_setup_links_plant_grid_status_to_gateway_buttons() -> None:
     from sigenergy2mqtt.sensors.cloud.read_write import GatewayGridConnectionControl
 
     cloud_port = MagicMock()
+    cloud_port.station_home = AsyncMock(return_value={})
     cloud_port.station_id = "station-123"
     cloud_port.model = "Test Cloud"
     cloud_port.gateway_info = AsyncMock(return_value={"deviceModel": "Gateway", "snCode": "GW"})

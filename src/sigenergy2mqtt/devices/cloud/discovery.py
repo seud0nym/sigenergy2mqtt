@@ -42,10 +42,36 @@ class CloudDiscovery:
     dc_chargers: tuple[DcChargerDiscovery, ...] = ()
     #: ``sgDeviceType`` values sharing surplus PV, in the station's priority order.
     surplus_pv_devices: tuple[int, ...] = ()
+    #: The station home summary, or None when it could not be read.
+    station_home: dict[str, Any] | None = None
 
     @property
     def has_battery(self) -> bool:
-        return any(device.get("deviceType") == "Battery" for device in self.device_list)
+        return self._has_device_type("Battery")
+
+    @property
+    def has_ac_charger(self) -> bool:
+        home = self.station_home or {}
+        return home.get("hasAcCharger") is True or bool(home.get("acSnList")) or self._has_device_type("AcCharger")
+
+    @property
+    def has_dc_charger(self) -> bool:
+        return bool((self.station_home or {}).get("dcSnList")) or self._has_device_type("DcCharger")
+
+    @property
+    def has_third_party_inverter(self) -> bool | None:
+        """Whether the station has a third-party inverter, or None if unknown."""
+        value = (self.station_home or {}).get("hasThirdInverter")
+        return value if isinstance(value, bool) else None
+
+    @property
+    def currency(self) -> str | None:
+        """The station's currency symbol (e.g. ``A$``), if known."""
+        value = (self.station_home or {}).get("currencyCode")
+        return value if isinstance(value, str) and value else None
+
+    def _has_device_type(self, device_type: str) -> bool:
+        return any(device.get("deviceType") == device_type for device in self.device_list)
 
 
 async def _discover_cloud_gateway_info(cloud_port: CloudControlPort) -> dict[str, Any] | None:
@@ -74,11 +100,22 @@ async def _discover_cloud_device_list(cloud_port: CloudControlPort) -> list[dict
         return None
 
 
+async def _discover_cloud_station_home(cloud_port: CloudControlPort) -> dict[str, Any] | None:
+    """Read the station summary; only optional features depend on it."""
+    try:
+        home = await cloud_port.station_home()
+    except (ClientError, CloudControlError) as exc:
+        logger.warning("Cloud station summary discovery failed; statistics reports will use default columns: %s", exc)
+        return None
+    return home if isinstance(home, dict) else None
+
+
 async def discover_cloud(cloud_port: CloudControlPort) -> CloudDiscovery | None:
     """Collect discovery data that is safe to obtain before plant matching."""
     gateway_info = await _discover_cloud_gateway_info(cloud_port)
     if (device_list := await _discover_cloud_device_list(cloud_port)) is None:
         return None
+    station_home = await _discover_cloud_station_home(cloud_port)
     if not active_config.cloud.discover_inverters:
         logger.info("Cloud inverter discovery disabled by configuration; discovered inverters will be ignored")
     device_info: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
@@ -114,7 +151,13 @@ async def discover_cloud(cloud_port: CloudControlPort) -> CloudDiscovery | None:
                 battery_pack_info[valid_sn_code] = await cloud_port.battery_pack_merge_info(valid_sn_code)
             except (ClientError, CloudControlError) as exc:
                 logger.warning("Cloud battery pack discovery failed for %s: %s", valid_sn_code, exc)
-    return CloudDiscovery(device_list=device_list, gateway_info=gateway_info, device_info=device_info, battery_pack_info=battery_pack_info)
+    return CloudDiscovery(
+        device_list=device_list,
+        gateway_info=gateway_info,
+        device_info=device_info,
+        battery_pack_info=battery_pack_info,
+        station_home=station_home,
+    )
 
 
 async def discover_operational_modes(cloud_port: CloudControlPort, discovery: CloudDiscovery) -> CloudDiscovery:

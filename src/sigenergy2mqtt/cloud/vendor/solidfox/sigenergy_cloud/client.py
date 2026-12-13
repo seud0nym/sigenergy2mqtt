@@ -106,9 +106,18 @@ class SigenergyCloudClient:
             await self._owned_session.close()
             self._owned_session = None
 
+    async def station_home(self) -> Any:
+        """Return the station home data without changing the cached identifiers.
+
+        sigenergy2mqtt: read for report column selection after connect(). Unlike
+        refresh_station(), a later read must not replace the station ID that
+        the plant was matched with.
+        """
+        return await self._data("GET", "device/owner/station/home")
+
     async def refresh_station(self) -> dict[str, Any]:
         """Fetch station home data and cache station and charger serials."""
-        data = await self._data("GET", "device/owner/station/home")
+        data = await self.station_home()
         self.station_id = str(data["stationId"])
         self.ac_sns = tuple(str(sn) for sn in data.get("acSnList") or ())
         self.dc_sns = tuple(str(sn) for sn in data.get("dcSnList") or ())
