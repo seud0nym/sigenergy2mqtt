@@ -12,9 +12,9 @@ from sigenergy2mqtt.devices.cloud.discovery import CloudDiscovery, discover_clou
 from tests.unit.sensors.test_cloud_sensors import FakeCloudControlPort
 
 # The station home fields the app reads, for a plant with a third-party inverter and no chargers
-HOME_THIRD_PARTY = {"hasThirdInverter": True, "hasAcCharger": False, "hasEv": False, "acSnList": [], "dcSnList": []}
+HOME_THIRD_PARTY = {"hasThirdInverter": True, "hasAcCharger": False, "hasEv": False, "acSnList": [], "dcSnList": [], "currencyCode": "A$"}
 # A plant with DC and AC chargers and no third-party inverter
-HOME_CHARGERS = {"hasThirdInverter": False, "hasAcCharger": True, "hasEv": True, "acSnList": ["AC-1"], "dcSnList": ["DC-1"]}
+HOME_CHARGERS = {"hasThirdInverter": False, "hasAcCharger": True, "hasEv": True, "acSnList": ["AC-1"], "dcSnList": ["DC-1"], "currencyCode": "A$"}
 
 
 def _discovery(*device_types: str, home: dict[str, Any] | None = None) -> CloudDiscovery:
@@ -41,6 +41,12 @@ def test_device_list_chargers_count_when_the_summary_omits_them() -> None:
 
 def test_without_a_summary_the_third_party_column_is_kept() -> None:
     assert _report_devices(_discovery("DcCharger")) == {ReportDevice.EVDC, ReportDevice.THIRD_PARTY_INVERTER}
+
+
+def test_currency_comes_from_the_summary() -> None:
+    assert _discovery(home=HOME_THIRD_PARTY).currency == "A$"
+    assert _discovery(home={"currencyCode": ""}).currency is None
+    assert _discovery().currency is None
 
 
 def _port(home: Any) -> FakeCloudControlPort:

@@ -92,7 +92,7 @@ class CloudControl(Device):
         report_type = StatisticsReportType(plant_index, station_id)
         self._add_sensor(report_period)
         self._add_sensor(report_type)
-        self._add_sensor(SendStatisticsReport(plant_index, station_id, report_period, report_type, _report_devices(discovery)))
+        self._add_sensor(SendStatisticsReport(plant_index, station_id, report_period, report_type, _report_devices(discovery), discovery.currency))
 
         for build_child in _CHILD_BUILDERS:
             if (child := build_child(plant_index, station_id, discovery)) is not None:

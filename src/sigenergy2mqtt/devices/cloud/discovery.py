@@ -64,6 +64,12 @@ class CloudDiscovery:
         value = (self.station_home or {}).get("hasThirdInverter")
         return value if isinstance(value, bool) else None
 
+    @property
+    def currency(self) -> str | None:
+        """The station's currency symbol (e.g. ``A$``), if known."""
+        value = (self.station_home or {}).get("currencyCode")
+        return value if isinstance(value, str) and value else None
+
     def _has_device_type(self, device_type: str) -> bool:
         return any(device.get("deviceType") == device_type for device in self.device_list)
 
