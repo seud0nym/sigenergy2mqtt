@@ -1806,6 +1806,24 @@ A sensor class name that will be used to populate the v11 extended field in PVOu
 </table>
 A sensor class name that will be used to populate the v12 extended field in PVOutput. If not specified, OR your donation status is not current, this field will not be sent to PVOutput. You can use any sensor with a numeric value. Classes that can be used for multiple sensors (e.g. PVVoltageSensor) will be averaged to determine a single value.
 
+<a id="opt_pvoutput_battery_power"></a>
+### Battery Power
+<table>
+<tr><td><small>CLI</small></td><td><small><code>--pvoutput-battery-power</code></small></td></tr>
+<tr><td><small>ENV</small></td><td><small><code>SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER</code></small></td></tr>
+<tr><td><small>YAML key</small></td><td><small><code>pvoutput.battery-power</code></small></td></tr>
+<tr><td><small>MQTT</small></td><td><small><code>n/a</code></small></td></tr>
+<tr><td><small>HA</small></td><td><small><code>n/a</code></small></td></tr>
+</table>
+The source of the battery power (b1) value sent to PVOutput. Valid values are:
+- `lifetime` (calculated from the change in the lifetime charged and discharged energy over the status interval)
+- `instantaneous` (the plant Battery Power at the time of upload)
+If not specified, defaults to `lifetime`.
+
+With `lifetime`, the value is the average battery power over the status interval. With `instantaneous`, the value is the sum of the latest Battery Power of all plants (positive when charging, negative when discharging) at the moment of the upload, **not** an average over the status interval. `instantaneous` is useful when the lifetime charged/discharged energy counters are unavailable (e.g. when using a simulated Modbus server).
+
+The battery charged (b4) and discharged (b5) values, and consumption when `consumption` is `net-of-battery`, are still sourced from the lifetime charged/discharged energy in both modes.
+
 <a id="opt_pvoutput_voltage"></a>
 ### Voltage
 <table>

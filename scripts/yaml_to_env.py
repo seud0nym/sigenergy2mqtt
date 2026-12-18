@@ -135,6 +135,7 @@ def yaml_to_env(yaml_data):
         set_env(const.SIGENERGY2MQTT_PVOUTPUT_OUTPUT_HOUR, pvo.get("output-hour"))
         set_env(const.SIGENERGY2MQTT_PVOUTPUT_TEMP_TOPIC, pvo.get("temperature-topic"))
         set_env(const.SIGENERGY2MQTT_PVOUTPUT_VOLTAGE, pvo.get("voltage"))
+        set_env(const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER, pvo.get("battery-power"))
         set_env(const.SIGENERGY2MQTT_PVOUTPUT_EXT_V7, pvo.get("v7"))
         set_env(const.SIGENERGY2MQTT_PVOUTPUT_EXT_V8, pvo.get("v8"))
         set_env(const.SIGENERGY2MQTT_PVOUTPUT_EXT_V9, pvo.get("v9"))

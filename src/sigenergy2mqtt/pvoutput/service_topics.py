@@ -247,15 +247,17 @@ class ServiceTopics(dict[str, Topic]):
             )
         return True
 
-    def _sum_into(self, payload: dict[str, float | int | str], value_key: OutputField | StatusField, datetime_key: str | None = None) -> bool:
+    def _sum_into(self, payload: dict[str, float | int | str], value_key: OutputField | StatusField, datetime_key: str | None = None, now: float | None = None, interval_seconds: float = 0) -> bool:
         """Write a summed or differential value into *payload*.
 
         Args:
             payload: Payload being assembled.
             value_key: Target payload field for the numeric value.
             datetime_key: Optional payload field for the timestamp.
+            now: Current time in seconds, used to exclude stale instantaneous samples (defaults to the present).
+            interval_seconds: Upload interval, the age fallback for topics with no scan interval.
         """
-        total, at, count = self.aggregate(exclude_zero=False)
+        total, at, count = self.aggregate(exclude_zero=False, now=now, interval_seconds=interval_seconds)
         if count > 0 and total is not None and (self._allow_negative or total >= 0.0):
             payload[value_key.value] = round(total, self.decimals if self.decimals > 0 else None)
             if datetime_key is not None and at is not None:
@@ -289,16 +291,18 @@ class ServiceTopics(dict[str, Topic]):
             elif Calculation.L_L_AVG in self.calculation:
                 return self._line_to_line_into(payload, self._value_key, self._datetime_key, interval_minutes, now)
             else:  # SUM
-                return self._sum_into(payload, self._value_key, self._datetime_key)
+                return self._sum_into(payload, self._value_key, self._datetime_key, time.mktime(now), interval_minutes * 60)
         else:
             return False
 
-    def aggregate(self, exclude_zero: bool, never_return_none: bool = False) -> tuple[float | None, str | None, int]:
+    def aggregate(self, exclude_zero: bool, never_return_none: bool = False, now: float | None = None, interval_seconds: float = 0) -> tuple[float | None, str | None, int]:
         """Aggregate topic states and return total, latest time, and count.
 
         Args:
             exclude_zero: Whether to ignore zero-valued states.
             never_return_none: Whether to return ``0.0`` instead of ``None``.
+            now: Current time in seconds, used to exclude stale instantaneous samples (defaults to the present).
+            interval_seconds: Upload interval, the age fallback for topics with no scan interval.
         """
         if not self.enabled:
             return 0.0 if never_return_none else None, None, 0
@@ -308,7 +312,11 @@ class ServiceTopics(dict[str, Topic]):
         at: str = "00:00"
         count: int = 0
         total: float = 0.0
+        instantaneous = self._is_instantaneous_battery_power()
+        now_seconds = now if now is not None else time.time()
         for topic in self.values():
+            if instantaneous and self._is_stale_instantaneous(topic, now_seconds, interval_seconds):
+                continue  # A plant that has stopped reporting must not keep contributing its last reading
             if topic.timestamp is not None and (not exclude_zero or (topic.state is not None and topic.state > 0.0) or Calculation.DIFFERENCE in self.calculation):
                 state: float = topic.state if topic.state is not None and (self._allow_negative or topic.state >= 0.0) else 0.0
                 if active_config.pvoutput.calc_debug_logging and state != topic.state:
@@ -344,6 +352,25 @@ class ServiceTopics(dict[str, Topic]):
         else:
             return 0.0 if never_return_none else None, None, count
 
+    def _is_instantaneous_battery_power(self) -> bool:
+        """Return True when this is b1 sourced from instantaneous battery power (not lifetime energy)."""
+        return self._value_key == StatusField.BATTERY_POWER and Calculation.DIFFERENCE not in self.calculation
+
+    def _is_stale_instantaneous(self, topic: Topic, now_seconds: float, interval_seconds: float = 0) -> bool:
+        """Return True if an instantaneous battery power topic has not been updated within its allowed age.
+
+        Uses the same clock (*now_seconds*) as :meth:`check_is_updating`, so a sample the update gate accepted is not
+        then dropped from the sum. A topic with no scan interval (a direct MQTT topic) falls back to
+        *interval_seconds* (the upload interval), as :meth:`check_is_updating` does.
+        """
+        repeat_interval = active_config.repeated_state_publish_interval
+        if topic.timestamp is None or not isinstance(repeat_interval, (int, float)) or repeat_interval < 0:
+            return False
+        if now_seconds - active_config.pvoutput.started < 120:
+            return False
+        updated = topic.timestamp if topic.restore_timestamp is None or topic.timestamp > topic.restore_timestamp else topic.restore_timestamp
+        return now_seconds - time.mktime(updated) > (topic.scan_interval if topic.scan_interval is not None else interval_seconds) + repeat_interval
+
     def check_is_updating(self, interval_minutes: int, now_struct: time.struct_time) -> bool:
         """Warn when topic updates appear stale for the configured interval.
 
@@ -358,19 +385,25 @@ class ServiceTopics(dict[str, Topic]):
                     logger.debug(f"{self._service.log_identity} Skipping updating check for {self._name} because service just started")
                 return True
             interval_seconds = interval_minutes * 60
-            min_warning_minutes = max(0, round(active_config.repeated_state_publish_interval / 60))  # zero or positive repeated state publish interval in minutes
+            repeat_interval = active_config.repeated_state_publish_interval
+            min_warning_minutes = max(0, round(repeat_interval / 60))  # zero or positive repeated state publish interval in minutes
             updated = 0
             for topic in self.values():
                 scan_interval = topic.scan_interval if topic.scan_interval is not None else interval_seconds
                 if topic.timestamp is not None:
                     seconds = int(now - time.mktime(topic.timestamp if topic.restore_timestamp is None or topic.timestamp > topic.restore_timestamp else topic.restore_timestamp))
                     minutes = int(seconds / 60.0)
-                    if seconds <= scan_interval:
+                    max_age = scan_interval
+                    if self._is_instantaneous_battery_power():
+                        # Unchanged values are only re-published every repeat interval (on the first scan after
+                        # it elapses). If repeats are disabled, a quiet topic cannot be told from a failed one.
+                        max_age = scan_interval + repeat_interval if repeat_interval >= 0 else math.inf
+                    if seconds <= max_age:
                         if active_config.pvoutput.update_debug_logging:
-                            logger.debug(f"{self._service.log_identity} Topic {topic.topic} for {self._name} last updated {seconds}s ago ({scan_interval=}s)")
+                            logger.debug(f"{self._service.log_identity} Topic {topic.topic} for {self._name} last updated {seconds}s ago ({max_age=}s)")
                         updated += 1
                     elif (self._last_update_warning is None or (now - self._last_update_warning) > 3600) and minutes > min_warning_minutes:
-                        logger.warning(f"{self._service.log_identity} Topic {topic.topic} for {self._name} has not been updated for {minutes}m??? ({scan_interval=}s)")
+                        logger.warning(f"{self._service.log_identity} Topic {topic.topic} for {self._name} has not been updated for {minutes}m??? ({max_age=}s)")
                         self._last_update_warning = now
                 elif not isinstance(self, TimePeriodServiceTopics) and (self._last_update_warning is None or (now - self._last_update_warning) > 3600):
                     logger.warning(f"{self._service.log_identity} Topic {topic.topic} for {self._name} has never been updated??? ({scan_interval=}s)")

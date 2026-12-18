@@ -2521,6 +2521,8 @@ cli:
     help: MQTT에 런타임 구성을 게시하여 실행 중에 설정을 변경할 수 있도록 합니다(기본적으로 비활성화됨).
   SIGENERGY2MQTT_PVOUTPUT_API_KEY:
     help: PVOutput API 키
+  SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER:
+    help: "PVOutput으로 전송되는 배터리 전력(b1) 값의 출처입니다. 유효한 값은 '수명(lifetime)'(상태 간격 동안 충전 및 방전 에너지의 변화량을 바탕으로 계산됨) 또는 '순간(instantaneous)'(업로드 시점의 발전소 배터리 전력)입니다. 지정되지 않은 경우 기본값은 '수명(lifetime)'입니다."
   SIGENERGY2MQTT_PVOUTPUT_CONSUMPTION:
     help: PVOutput 소비 데이터 전송 활성화.
   SIGENERGY2MQTT_PVOUTPUT_ENABLED:

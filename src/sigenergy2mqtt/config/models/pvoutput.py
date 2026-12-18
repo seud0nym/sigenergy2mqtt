@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from sigenergy2mqtt.common import (
+    BatteryPowerSource,
     ConsumptionSource,
     OutputField,
     StatusField,
@@ -32,6 +33,7 @@ class PvOutputConfig(BaseModel):
     output_hour: int = Field(23, alias="output-hour")
     temperature_topic: str = Field("", alias="temperature-topic")
     voltage: VoltageSource = Field(VoltageSource.L_N_AVG, alias="voltage")
+    battery_power: BatteryPowerSource = Field(BatteryPowerSource.LIFETIME, alias="battery-power")
     extended: dict[str, str] = Field(
         default_factory=lambda: {
             sf.value: ""
@@ -132,6 +134,17 @@ class PvOutputConfig(BaseModel):
         except ValueError:
             valid = ", ".join(s.value for s in VoltageSource)
             raise ValueError(f"pvoutput.voltage must be one of: {valid}")
+
+    @field_validator("battery_power", mode="before")
+    @classmethod
+    def validate_battery_power(cls, v: Any) -> BatteryPowerSource:
+        if isinstance(v, BatteryPowerSource):
+            return v
+        try:
+            return BatteryPowerSource(v)
+        except ValueError:
+            valid = ", ".join(s.value for s in BatteryPowerSource)
+            raise ValueError(f"pvoutput.battery-power must be one of: {valid}")
 
     @field_validator("tariffs", mode="before")
     @classmethod

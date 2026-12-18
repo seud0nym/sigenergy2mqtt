@@ -1,3 +1,4 @@
+from .battery_power_source import BatteryPowerSource
 from .const import Constants
 from .consumption_method import ConsumptionMethod
 from .consumption_source import ConsumptionSource
@@ -35,6 +36,7 @@ __all__ = [
     "PERCENTAGE",
     "WEEKDAYS",
     "WEEKENDS",
+    "BatteryPowerSource",
     "Constants",
     "ConsumptionMethod",
     "ConsumptionSource",

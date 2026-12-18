@@ -2521,6 +2521,8 @@ cli:
     help: 将运行时配置发布到 MQTT，允许在运行时更改设置（默认禁用）。
   SIGENERGY2MQTT_PVOUTPUT_API_KEY:
     help: PVOutput API密钥
+  SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER:
+    help: "发送至 PVOutput 的电池电量 (b1) 值的来源。有效值为：“lifetime”（根据状态间隔内充放电总能量变化计算得出）或“instantaneous”（上传时系统的电池电量）。若未指定，则默认为“lifetime”。"
   SIGENERGY2MQTT_PVOUTPUT_CONSUMPTION:
     help: 启用向PVOutput发送消耗数据。
   SIGENERGY2MQTT_PVOUTPUT_ENABLED:
