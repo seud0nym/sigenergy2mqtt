@@ -7,6 +7,10 @@
 
 - Added the `pvoutput.battery-power` option. Set it to `instantaneous` to send the plant Battery Power as PVOutput b1 instead of calculating it from the lifetime charged/discharged energy (useful when those counters are unavailable)
 
+### Changed
+
+- Updated pycryptodome from 4.7.0 to 4.8.0
+
 ---
 
 [2026.12.13b3] - 2026-12-13
