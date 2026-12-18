@@ -168,3 +168,45 @@ async def test_unchanged_battery_power_stays_in_payload_until_next_repeat():
 
         payload, _ = status._create_payload(time.localtime(published_at + 371))
         assert StatusField.BATTERY_POWER.value not in payload
+
+
+def _age(topic, seconds):
+    topic.timestamp = time.localtime(time.time() - seconds)
+
+
+@pytest.mark.asyncio
+async def test_stale_plant_excluded_from_instantaneous_sum():
+    status, _, _ = _status(BatteryPowerSource.INSTANTANEOUS, plants=2)
+    b1 = status._service_topics[StatusField.BATTERY_POWER]
+    await b1.handle_update(None, MagicMock(), 1500.0, "raw/power0", MagicMock())
+    await b1.handle_update(None, MagicMock(), 700.0, "raw/power1", MagicMock())
+    _age(b1["raw/power1"], 3600)
+    with (
+        patch.object(active_config, "repeated_state_publish_interval", 60),
+        patch.object(active_config.pvoutput, "started", time.time() - 7200),
+        patch("sigenergy2mqtt.pvoutput.service.PVOutputSettings.donator", True),
+    ):
+        payload, _ = status._create_payload(time.localtime())
+    assert payload[StatusField.BATTERY_POWER.value] == pytest.approx(1500.0)
+
+
+@pytest.mark.asyncio
+async def test_disabled_repeats_do_not_age_out_instantaneous_battery_power():
+    status, _, _ = _status(BatteryPowerSource.INSTANTANEOUS)
+    b1 = status._service_topics[StatusField.BATTERY_POWER]
+    await b1.handle_update(None, MagicMock(), 900.0, "raw/power0", MagicMock())
+    _age(b1["raw/power0"], 3600)
+    with (
+        patch.object(active_config, "repeated_state_publish_interval", -1),
+        patch.object(active_config.pvoutput, "started", time.time() - 7200),
+        patch("sigenergy2mqtt.pvoutput.service.PVOutputSettings.donator", True),
+    ):
+        payload, _ = status._create_payload(time.localtime())
+    assert payload[StatusField.BATTERY_POWER.value] == pytest.approx(900.0)
+
+
+def test_repeat_allowance_does_not_apply_to_lifetime_battery_power():
+    lifetime, _, _ = _status(BatteryPowerSource.LIFETIME)
+    instantaneous, _, _ = _status(BatteryPowerSource.INSTANTANEOUS)
+    assert lifetime._service_topics[StatusField.BATTERY_POWER]._is_instantaneous_battery_power() is False
+    assert instantaneous._service_topics[StatusField.BATTERY_POWER]._is_instantaneous_battery_power() is True

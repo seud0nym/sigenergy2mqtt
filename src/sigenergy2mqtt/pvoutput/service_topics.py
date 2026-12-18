@@ -308,7 +308,10 @@ class ServiceTopics(dict[str, Topic]):
         at: str = "00:00"
         count: int = 0
         total: float = 0.0
+        instantaneous = self._is_instantaneous_battery_power()
         for topic in self.values():
+            if instantaneous and self._is_stale_instantaneous(topic):
+                continue  # A plant that has stopped reporting must not keep contributing its last reading
             if topic.timestamp is not None and (not exclude_zero or (topic.state is not None and topic.state > 0.0) or Calculation.DIFFERENCE in self.calculation):
                 state: float = topic.state if topic.state is not None and (self._allow_negative or topic.state >= 0.0) else 0.0
                 if active_config.pvoutput.calc_debug_logging and state != topic.state:
@@ -344,6 +347,20 @@ class ServiceTopics(dict[str, Topic]):
         else:
             return 0.0 if never_return_none else None, None, count
 
+    def _is_instantaneous_battery_power(self) -> bool:
+        """Return True when this is b1 sourced from instantaneous battery power (not lifetime energy)."""
+        return self._value_key == StatusField.BATTERY_POWER and Calculation.DIFFERENCE not in self.calculation
+
+    def _is_stale_instantaneous(self, topic: Topic) -> bool:
+        """Return True if an instantaneous battery power topic has not been updated within its allowed age."""
+        repeat_interval = active_config.repeated_state_publish_interval
+        if topic.timestamp is None or not isinstance(repeat_interval, (int, float)) or repeat_interval < 0:
+            return False
+        if time.time() - active_config.pvoutput.started < 120:
+            return False
+        updated = topic.timestamp if topic.restore_timestamp is None or topic.timestamp > topic.restore_timestamp else topic.restore_timestamp
+        return time.time() - time.mktime(updated) > (topic.scan_interval or 0) + repeat_interval
+
     def check_is_updating(self, interval_minutes: int, now_struct: time.struct_time) -> bool:
         """Warn when topic updates appear stale for the configured interval.
 
@@ -367,9 +384,10 @@ class ServiceTopics(dict[str, Topic]):
                     seconds = int(now - time.mktime(topic.timestamp if topic.restore_timestamp is None or topic.timestamp > topic.restore_timestamp else topic.restore_timestamp))
                     minutes = int(seconds / 60.0)
                     max_age = scan_interval
-                    if self._value_key == StatusField.BATTERY_POWER and repeat_interval > 0:
-                        # The repeat is sent on the first scan after the interval elapses.
-                        max_age += repeat_interval
+                    if self._is_instantaneous_battery_power():
+                        # Unchanged values are only re-published every repeat interval (on the first scan after
+                        # it elapses). If repeats are disabled, a quiet topic cannot be told from a failed one.
+                        max_age = scan_interval + repeat_interval if repeat_interval >= 0 else math.inf
                     if seconds <= max_age:
                         if active_config.pvoutput.update_debug_logging:
                             logger.debug(f"{self._service.log_identity} Topic {topic.topic} for {self._name} last updated {seconds}s ago ({max_age=}s)")

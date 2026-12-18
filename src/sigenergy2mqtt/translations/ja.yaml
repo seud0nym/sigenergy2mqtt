@@ -2522,7 +2522,7 @@ cli:
   SIGENERGY2MQTT_PVOUTPUT_API_KEY:
     help: PVOutput APIキー
   SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER:
-    help: "PVOutputに送信されるバッテリー電力（b1）値のソース。有効な値は、ライフタイム（ステータス間隔における充電・放電エネルギーの変化から算出）またはインスタント（アップロード時点のプラントのバッテリー電力）です。指定がない場合は、デフォルトで「ライフタイム」となります。"
+    help: "PVOutputに送信されるバッテリー電力（b1）値のソース。有効な値は、「lifetime」（ステータス間隔における充電・放電エネルギーの変化から算出）または「instantaneous」（アップロード時点のプラントのバッテリー電力）です。指定がない場合は、デフォルトで「lifetime」となります。"
   SIGENERGY2MQTT_PVOUTPUT_CONSUMPTION:
     help: PVOutputへの消費データ送信を有効にする。
   SIGENERGY2MQTT_PVOUTPUT_ENABLED:

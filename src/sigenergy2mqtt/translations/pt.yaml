@@ -2522,7 +2522,7 @@ cli:
   SIGENERGY2MQTT_PVOUTPUT_API_KEY:
     help: Chave API para PVOutput
   SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER:
-    help: "A origem do valor da potência da bateria (b1) enviado para o PVOutput. Os valores válidos são: ao longo da vida útil (calculado a partir da variação da energia carregada e descarregada ao longo do intervalo de estado) ou instantâneo (a potência da bateria da instalação no momento do envio). Se não for especificado, o valor predefinido é «ao longo da vida útil»."
+    help: "A origem do valor da potência da bateria (b1) enviado para o PVOutput. Os valores válidos são: «lifetime» (calculado a partir da variação da energia carregada e descarregada ao longo do intervalo de estado) ou «instantaneous» (a potência da bateria da instalação no momento do envio). Se não for especificado, o valor predefinido é «lifetime»."
   SIGENERGY2MQTT_PVOUTPUT_CONSUMPTION:
     help: Ativar envio de dados de consumo para PVOutput.
   SIGENERGY2MQTT_PVOUTPUT_ENABLED:
