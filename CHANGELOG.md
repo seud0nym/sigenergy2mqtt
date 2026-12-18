@@ -1,11 +1,15 @@
 <!-- git log [since tag]..HEAD --oneline -->
 # Changelog 
 
-[2026.12.13b3] - 2026-12-13
+[Unreleased]
 
 ### Added
 
 - Added the `pvoutput.battery-power` option. Set it to `instantaneous` to send the plant Battery Power as PVOutput b1 instead of calculating it from the lifetime charged/discharged energy (useful when those counters are unavailable)
+
+---
+
+[2026.12.13b3] - 2026-12-13
 
 ### Fixed
 

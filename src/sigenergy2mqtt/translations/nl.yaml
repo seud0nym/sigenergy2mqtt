@@ -2521,6 +2521,8 @@ cli:
     help: Publiceer de runtime-configuratie naar MQTT, zodat instellingen tijdens de uitvoering kunnen worden gewijzigd (standaard uitgeschakeld).
   SIGENERGY2MQTT_PVOUTPUT_API_KEY:
     help: De API-sleutel voor PVOutput
+  SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER:
+    help: "De bron van de waarde voor de accuvermogen (b1) die naar PVOutput wordt verzonden. Geldige waarden zijn: lifetime (berekend op basis van de verandering in de totale opgeladen en ontladen energie gedurende het statusinterval) of instantaneous (het accuvermogen van de installatie op het moment van uploaden). Indien niet opgegeven, is de standaardwaarde 'lifetime'."
   SIGENERGY2MQTT_PVOUTPUT_CONSUMPTION:
     help: Schakel verzending van verbruiksgegevens naar PVOutput in.
   SIGENERGY2MQTT_PVOUTPUT_ENABLED:
