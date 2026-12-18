@@ -358,19 +358,24 @@ class ServiceTopics(dict[str, Topic]):
                     logger.debug(f"{self._service.log_identity} Skipping updating check for {self._name} because service just started")
                 return True
             interval_seconds = interval_minutes * 60
-            min_warning_minutes = max(0, round(active_config.repeated_state_publish_interval / 60))  # zero or positive repeated state publish interval in minutes
+            repeat_interval = active_config.repeated_state_publish_interval
+            min_warning_minutes = max(0, round(repeat_interval / 60))  # zero or positive repeated state publish interval in minutes
             updated = 0
             for topic in self.values():
                 scan_interval = topic.scan_interval if topic.scan_interval is not None else interval_seconds
                 if topic.timestamp is not None:
                     seconds = int(now - time.mktime(topic.timestamp if topic.restore_timestamp is None or topic.timestamp > topic.restore_timestamp else topic.restore_timestamp))
                     minutes = int(seconds / 60.0)
-                    if seconds <= scan_interval:
+                    max_age = scan_interval
+                    if self._value_key == StatusField.BATTERY_POWER and repeat_interval > 0:
+                        # The repeat is sent on the first scan after the interval elapses.
+                        max_age += repeat_interval
+                    if seconds <= max_age:
                         if active_config.pvoutput.update_debug_logging:
-                            logger.debug(f"{self._service.log_identity} Topic {topic.topic} for {self._name} last updated {seconds}s ago ({scan_interval=}s)")
+                            logger.debug(f"{self._service.log_identity} Topic {topic.topic} for {self._name} last updated {seconds}s ago ({max_age=}s)")
                         updated += 1
                     elif (self._last_update_warning is None or (now - self._last_update_warning) > 3600) and minutes > min_warning_minutes:
-                        logger.warning(f"{self._service.log_identity} Topic {topic.topic} for {self._name} has not been updated for {minutes}m??? ({scan_interval=}s)")
+                        logger.warning(f"{self._service.log_identity} Topic {topic.topic} for {self._name} has not been updated for {minutes}m??? ({max_age=}s)")
                         self._last_update_warning = now
                 elif not isinstance(self, TimePeriodServiceTopics) and (self._last_update_warning is None or (now - self._last_update_warning) > 3600):
                     logger.warning(f"{self._service.log_identity} Topic {topic.topic} for {self._name} has never been updated??? ({scan_interval=}s)")

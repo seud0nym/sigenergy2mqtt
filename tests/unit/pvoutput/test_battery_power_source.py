@@ -7,8 +7,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from sigenergy2mqtt.common import BatteryPowerSource, ConsumptionSource, StatusField
-from sigenergy2mqtt.config import active_config
+from sigenergy2mqtt.config import _promote_cli_to_env, active_config, cli, const
 from sigenergy2mqtt.config.models.pvoutput import PvOutputConfig
+from sigenergy2mqtt.config.settings import Settings
 from sigenergy2mqtt.pvoutput import get_pvoutput_services
 from sigenergy2mqtt.pvoutput.service_topics import Calculation
 from sigenergy2mqtt.sensors.plant.read_only import (
@@ -40,16 +41,27 @@ def test_invalid_value_rejected_by_model():
 
 
 def test_cli_accepts_choices():
-    from sigenergy2mqtt.config import const
-
     assert const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER == "SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER"
-    from sigenergy2mqtt.config import cli
-
     parser = cli.get_parser()
     args = parser.parse_args(["--pvoutput-battery-power", "instantaneous"])
     assert getattr(args, const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER) == "instantaneous"
     with pytest.raises(SystemExit):
         parser.parse_args(["--pvoutput-battery-power", "bogus"])
+
+
+@pytest.mark.parametrize("use_cli", [False, True], ids=["env", "cli"])
+def test_battery_power_override_wins_over_yaml(monkeypatch, tmp_path, use_cli):
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text("pvoutput:\n  battery-power: lifetime\n")
+    monkeypatch.setenv(const.SIGENERGY2MQTT_CONFIG, str(config_file))
+    monkeypatch.delenv(const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER, raising=False)
+    assert Settings().pvoutput.battery_power == BatteryPowerSource.LIFETIME
+
+    if use_cli:
+        _promote_cli_to_env(cli.get_parser().parse_args(["--pvoutput-battery-power", "instantaneous"]))
+    else:
+        monkeypatch.setenv(const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER, "instantaneous")
+    assert Settings().pvoutput.battery_power == BatteryPowerSource.INSTANTANEOUS
 
 
 # --------------------------------------------------------------------------- wiring
@@ -137,3 +149,22 @@ async def test_instantaneous_payload_sums_plants_keeping_negative_and_zero(power
             await b1.handle_update(None, MagicMock(), power, f"raw/power{i}", MagicMock())
         payload, _ = status._create_payload(time.localtime())
     assert payload[StatusField.BATTERY_POWER.value] == pytest.approx(expected)
+
+
+@pytest.mark.asyncio
+async def test_unchanged_battery_power_stays_in_payload_until_next_repeat():
+    status, _, _ = _status(BatteryPowerSource.INSTANTANEOUS)
+    b1 = status._service_topics[StatusField.BATTERY_POWER]
+    await b1.handle_update(None, MagicMock(), 0.0, "raw/power0", MagicMock())
+    published_at = time.mktime(b1["raw/power0"].timestamp)
+
+    with (
+        patch.object(active_config, "repeated_state_publish_interval", 310),
+        patch.object(active_config.pvoutput, "started", published_at - 120),
+        patch("sigenergy2mqtt.pvoutput.service.PVOutputSettings.donator", True),
+    ):
+        payload, _ = status._create_payload(time.localtime(published_at + 310))
+        assert payload[StatusField.BATTERY_POWER.value] == 0.0
+
+        payload, _ = status._create_payload(time.localtime(published_at + 371))
+        assert StatusField.BATTERY_POWER.value not in payload
