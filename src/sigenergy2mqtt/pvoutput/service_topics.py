@@ -247,7 +247,7 @@ class ServiceTopics(dict[str, Topic]):
             )
         return True
 
-    def _sum_into(self, payload: dict[str, float | int | str], value_key: OutputField | StatusField, datetime_key: str | None = None, now: float | None = None) -> bool:
+    def _sum_into(self, payload: dict[str, float | int | str], value_key: OutputField | StatusField, datetime_key: str | None = None, now: float | None = None, interval_seconds: float = 0) -> bool:
         """Write a summed or differential value into *payload*.
 
         Args:
@@ -255,8 +255,9 @@ class ServiceTopics(dict[str, Topic]):
             value_key: Target payload field for the numeric value.
             datetime_key: Optional payload field for the timestamp.
             now: Current time in seconds, used to exclude stale instantaneous samples (defaults to the present).
+            interval_seconds: Upload interval, the age fallback for topics with no scan interval.
         """
-        total, at, count = self.aggregate(exclude_zero=False, now=now)
+        total, at, count = self.aggregate(exclude_zero=False, now=now, interval_seconds=interval_seconds)
         if count > 0 and total is not None and (self._allow_negative or total >= 0.0):
             payload[value_key.value] = round(total, self.decimals if self.decimals > 0 else None)
             if datetime_key is not None and at is not None:
@@ -290,17 +291,18 @@ class ServiceTopics(dict[str, Topic]):
             elif Calculation.L_L_AVG in self.calculation:
                 return self._line_to_line_into(payload, self._value_key, self._datetime_key, interval_minutes, now)
             else:  # SUM
-                return self._sum_into(payload, self._value_key, self._datetime_key, time.mktime(now))
+                return self._sum_into(payload, self._value_key, self._datetime_key, time.mktime(now), interval_minutes * 60)
         else:
             return False
 
-    def aggregate(self, exclude_zero: bool, never_return_none: bool = False, now: float | None = None) -> tuple[float | None, str | None, int]:
+    def aggregate(self, exclude_zero: bool, never_return_none: bool = False, now: float | None = None, interval_seconds: float = 0) -> tuple[float | None, str | None, int]:
         """Aggregate topic states and return total, latest time, and count.
 
         Args:
             exclude_zero: Whether to ignore zero-valued states.
             never_return_none: Whether to return ``0.0`` instead of ``None``.
             now: Current time in seconds, used to exclude stale instantaneous samples (defaults to the present).
+            interval_seconds: Upload interval, the age fallback for topics with no scan interval.
         """
         if not self.enabled:
             return 0.0 if never_return_none else None, None, 0
@@ -313,7 +315,7 @@ class ServiceTopics(dict[str, Topic]):
         instantaneous = self._is_instantaneous_battery_power()
         now_seconds = now if now is not None else time.time()
         for topic in self.values():
-            if instantaneous and self._is_stale_instantaneous(topic, now_seconds):
+            if instantaneous and self._is_stale_instantaneous(topic, now_seconds, interval_seconds):
                 continue  # A plant that has stopped reporting must not keep contributing its last reading
             if topic.timestamp is not None and (not exclude_zero or (topic.state is not None and topic.state > 0.0) or Calculation.DIFFERENCE in self.calculation):
                 state: float = topic.state if topic.state is not None and (self._allow_negative or topic.state >= 0.0) else 0.0
@@ -354,11 +356,12 @@ class ServiceTopics(dict[str, Topic]):
         """Return True when this is b1 sourced from instantaneous battery power (not lifetime energy)."""
         return self._value_key == StatusField.BATTERY_POWER and Calculation.DIFFERENCE not in self.calculation
 
-    def _is_stale_instantaneous(self, topic: Topic, now_seconds: float) -> bool:
+    def _is_stale_instantaneous(self, topic: Topic, now_seconds: float, interval_seconds: float = 0) -> bool:
         """Return True if an instantaneous battery power topic has not been updated within its allowed age.
 
         Uses the same clock (*now_seconds*) as :meth:`check_is_updating`, so a sample the update gate accepted is not
-        then dropped from the sum.
+        then dropped from the sum. A topic with no scan interval (a direct MQTT topic) falls back to
+        *interval_seconds* (the upload interval), as :meth:`check_is_updating` does.
         """
         repeat_interval = active_config.repeated_state_publish_interval
         if topic.timestamp is None or not isinstance(repeat_interval, (int, float)) or repeat_interval < 0:
@@ -366,7 +369,7 @@ class ServiceTopics(dict[str, Topic]):
         if now_seconds - active_config.pvoutput.started < 120:
             return False
         updated = topic.timestamp if topic.restore_timestamp is None or topic.timestamp > topic.restore_timestamp else topic.restore_timestamp
-        return now_seconds - time.mktime(updated) > (topic.scan_interval or 0) + repeat_interval
+        return now_seconds - time.mktime(updated) > (topic.scan_interval if topic.scan_interval is not None else interval_seconds) + repeat_interval
 
     def check_is_updating(self, interval_minutes: int, now_struct: time.struct_time) -> bool:
         """Warn when topic updates appear stale for the configured interval.

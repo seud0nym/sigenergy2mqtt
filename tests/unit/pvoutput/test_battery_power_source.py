@@ -12,6 +12,7 @@ from sigenergy2mqtt.config.models.pvoutput import PvOutputConfig
 from sigenergy2mqtt.config.settings import Settings
 from sigenergy2mqtt.pvoutput import get_pvoutput_services
 from sigenergy2mqtt.pvoutput.service_topics import Calculation
+from sigenergy2mqtt.pvoutput.topic import Topic
 from sigenergy2mqtt.sensors.plant.read_only import (
     BatteryPower,
     ESSTotalChargedEnergy,
@@ -227,3 +228,21 @@ async def test_sample_accepted_by_gate_is_not_dropped_by_the_sum_at_the_boundary
         # ...but the payload clock is exactly at the limit (scan 60 + repeat 60), so the gate accepts the sample
         payload, _ = status._create_payload(time.localtime(published_at + 120))
     assert payload[StatusField.BATTERY_POWER.value] == pytest.approx(800.0)
+
+
+@pytest.mark.asyncio
+async def test_direct_topic_without_scan_interval_uses_upload_interval_in_the_sum():
+    status, _, _ = _status(BatteryPowerSource.INSTANTANEOUS)
+    b1 = status._service_topics[StatusField.BATTERY_POWER]
+    b1.register(Topic("direct/power", scan_interval=None, gain=1.0))
+    await b1.handle_update(None, MagicMock(), 600.0, "direct/power", MagicMock())
+    _age(b1["direct/power"], 120)  # older than repeat (60) but within upload interval (300) + repeat
+    b1.pop("raw/power0", None)
+    published_at = time.mktime(b1["direct/power"].timestamp)
+    with (
+        patch.object(active_config, "repeated_state_publish_interval", 60),
+        patch.object(active_config.pvoutput, "started", published_at - 7200),
+        patch("sigenergy2mqtt.pvoutput.service.PVOutputSettings.donator", True),
+    ):
+        payload, _ = status._create_payload(time.localtime(published_at + 120))
+    assert payload[StatusField.BATTERY_POWER.value] == pytest.approx(600.0)
