@@ -82,9 +82,10 @@ def test_yaml_values_not_overridden_are_kept(monkeypatch: pytest.MonkeyPatch, tm
     assert settings.pvoutput.temperature_topic == "from/yaml"
 
 
-def test_environment_sensor_overrides_merge_with_yaml_per_sensor(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+@pytest.mark.parametrize("yaml_key", ["sensor-overrides", "sensor_overrides"])
+def test_environment_sensor_overrides_merge_with_yaml_per_sensor(monkeypatch: pytest.MonkeyPatch, tmp_path, yaml_key: str) -> None:
     config_file = tmp_path / "sigenergy2mqtt.yaml"
-    config_file.write_text("sensor-overrides:\n  PlantPVPower:\n    publishable: false\n    sanity-check-max-value: 1000\n")
+    config_file.write_text(f"{yaml_key}:\n  PlantPVPower:\n    publishable: false\n    sanity-check-max-value: 1000\n")
     monkeypatch.setenv(const.SIGENERGY2MQTT_CONFIG, str(config_file))
     monkeypatch.setenv(const.SIGENERGY2MQTT_MODBUS_HOST, "127.0.0.1")
     monkeypatch.setenv(const.SIGENERGY2MQTT_SENSOR_OVERRIDES_JSON, '{"PlantPVPower": {"publishable": true}}')
