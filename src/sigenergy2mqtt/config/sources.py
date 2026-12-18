@@ -196,6 +196,7 @@ class EnvSettingsSource(PydanticBaseSettingsSource):
         _set(pvo, "output_hour", _int(g(const.SIGENERGY2MQTT_PVOUTPUT_OUTPUT_HOUR)))
         _set(pvo, "temperature_topic", g(const.SIGENERGY2MQTT_PVOUTPUT_TEMP_TOPIC))
         _set(pvo, "voltage", g(const.SIGENERGY2MQTT_PVOUTPUT_VOLTAGE))
+        _set(pvo, "battery-power", g(const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER))
         _set(pvo, "v7", g(const.SIGENERGY2MQTT_PVOUTPUT_EXT_V7))
         _set(pvo, "v8", g(const.SIGENERGY2MQTT_PVOUTPUT_EXT_V8))
         _set(pvo, "v9", g(const.SIGENERGY2MQTT_PVOUTPUT_EXT_V9))

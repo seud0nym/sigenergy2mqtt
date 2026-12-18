@@ -397,6 +397,9 @@ properties:
         type: string
       v12:
         type: string
+      battery-power:
+        type: string
+        enum: [lifetime, instantaneous]
       voltage:
         oneOf:
           - type: string

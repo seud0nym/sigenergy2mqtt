@@ -2521,6 +2521,8 @@ cli:
     help: Veröffentlichung der Laufzeitkonfiguration über MQTT, wodurch Einstellungen zur Laufzeit geändert werden können (standardmäßig deaktiviert).
   SIGENERGY2MQTT_PVOUTPUT_API_KEY:
     help: Der API-Schlüssel für PVOutput
+  SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER:
+    help: "Die Quelle des an PVOutput gesendeten Werts für die Batterieleistung (b1). Gültige Werte sind: „lifetime“ (berechnet aus der Veränderung der über das Statusintervall geladenen und entladenen Energie) oder „instantaneous“ (die Batterieleistung der Anlage zum Zeitpunkt des Uploads). Wenn nicht angegeben, wird standardmäßig „lifetime“ verwendet."
   SIGENERGY2MQTT_PVOUTPUT_CONSUMPTION:
     help: Verbrauchsdaten an PVOutput senden aktivieren. Kann ohne Wert angegeben werden (Standard ist dann 'consumption') oder als 'net-of-battery', 'consumption' oder 'imported'. Ohne Angabe werden keine Verbrauchsdaten gesendet.
   SIGENERGY2MQTT_PVOUTPUT_ENABLED:
