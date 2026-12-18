@@ -11,6 +11,10 @@
 
 - Updated pycryptodome from 4.7.0 to 4.8.0
 
+### Fixed
+
+- Environment variables and command line options now override the same setting in the configuration file, as documented. Previously, the configuration file value was used for most hyphenated settings (e.g. `pvoutput.output-hour`, `home-assistant.discovery-prefix`, `mqtt.tls-insecure`, `influxdb.batch-size`) and for every Home Assistant and Health Check setting. Sensor overrides from `SIGENERGY2MQTT_SENSOR_OVERRIDES_JSON` or `--debug-sensor` are now merged with those in the configuration file for each sensor, rather than being replaced by them (#397)
+
 ---
 
 [2026.12.13b3] - 2026-12-13

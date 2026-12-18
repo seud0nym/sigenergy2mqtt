@@ -389,9 +389,12 @@ class TestConfigHomeAssistant:
         """Test default entity_id_prefix."""
         assert hasattr(active_config.home_assistant, "entity_id_prefix")
 
-    def test_home_assistant_local_modbus_naming_validation(self):
+    def test_home_assistant_local_modbus_naming_validation(self, monkeypatch):
         """Test validation fails when sigenergy_local_modbus_naming=True and entity_id_prefix is not 'sigen'."""
         from sigenergy2mqtt.config.config import ConfigurationError
+
+        # The environment takes precedence over the values passed in here
+        monkeypatch.delenv("SIGENERGY2MQTT_HASS_ENTITY_ID_PREFIX", raising=False)
 
         with pytest.raises(ConfigurationError, match="home-assistant.entity-id-prefix must be 'sigen'"):
             Settings(home_assistant={"sigenergy-local-modbus-naming": True, "entity-id-prefix": "other"}, modbus=[{"host": "localhost"}])

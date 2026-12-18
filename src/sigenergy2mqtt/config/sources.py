@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from pydantic import BaseModel
+from pydantic.fields import FieldInfo
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource
 
 from sigenergy2mqtt.config.coerce import (
@@ -293,7 +295,39 @@ class EnvSettingsSource(PydanticBaseSettingsSource):
         # ── Auto-discovery ───────────────────────────────────────────────────
         result.update(_auto_discovery_env_values(g, include_modbus_port=True))
 
-        return result
+        return _use_yaml_keys(self.settings_cls, result)
+
+
+def _yaml_key(field_name: str, field: FieldInfo) -> str:
+    return field.alias or field_name
+
+
+def _use_yaml_keys(settings_cls: type[BaseSettings], result: dict[str, Any]) -> dict[str, Any]:
+    """
+    Rename the keys of sections and nested values to the keys used in the YAML file.
+
+    The YAML file uses the hyphenated aliases of the model fields (e.g. ``output-hour``), so a value
+    emitted under the field name (e.g. ``output_hour``) would sit beside the YAML value after the
+    sources are merged, and pydantic would select the alias (YAML) value. Emitting the YAML keys
+    makes the environment value replace the YAML value, as the documented precedence requires.
+
+    Top-level scalars keep their field names: ``Settings.handle_negated_flags`` gives a field name
+    precedence over its alias and over the negated YAML options.
+    """
+    for field_name, field in settings_cls.model_fields.items():
+        section_cls = field.annotation
+        if not (isinstance(section_cls, type) and issubclass(section_cls, BaseModel)):
+            if field_name == "sensor_overrides" and field_name in result:
+                # Merge with the YAML sensor overrides per sensor, rather than replacing them wholesale
+                result[_yaml_key(field_name, field)] = result.pop(field_name)
+            continue
+        section = result.pop(field_name, None)
+        if not isinstance(section, dict):
+            if section is not None:
+                result[field_name] = section
+            continue
+        result[_yaml_key(field_name, field)] = {_yaml_key(key, section_cls.model_fields[key]) if key in section_cls.model_fields else key: value for key, value in section.items()}
+    return result
 
 
 def _auto_discovery_env_values(getenv: Any, include_modbus_port: bool = False) -> dict[str, Any]:
