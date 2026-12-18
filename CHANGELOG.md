@@ -3,6 +3,10 @@
 
 [2026.12.13b3] - 2026-12-13
 
+### Added
+
+- Added the `pvoutput.battery-power` option. Set it to `instantaneous` to send the plant Battery Power as PVOutput b1 instead of calculating it from the lifetime charged/discharged energy (useful when those counters are unavailable)
+
 ### Fixed
 
 - Statistics reports sent with the Send Report button now have the same columns as reports emailed by the mySigen app, which chooses them from the plant's equipment. The From EVDC and To EVDC columns (From/To EVDC in power reports) are included when the plant has a DC charger, To EVAC (EVAC Charging Power) when it has an AC charger, and 3rd Inv Production only when it has a third-party inverter, in the app's column order. The Revenue heading now shows the station currency, e.g. `Revenue(A$)`

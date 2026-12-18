@@ -8,6 +8,7 @@ topics, and builds the two PVOutput service devices used at runtime:
 
 from __future__ import annotations
 
+from sigenergy2mqtt.common.battery_power_source import BatteryPowerSource
 from sigenergy2mqtt.common.consumption_source import ConsumptionSource
 from sigenergy2mqtt.common.output_field import OutputField
 from sigenergy2mqtt.common.status_field import StatusField
@@ -37,6 +38,7 @@ from sigenergy2mqtt.sensors.plant.derived import (
     TotalPVPower,
 )
 from sigenergy2mqtt.sensors.plant.read_only import (
+    BatteryPower,
     ESSTotalChargedEnergy,
     ESSTotalDischargedEnergy,
     PlantBatterySoC,
@@ -178,6 +180,10 @@ def get_pvoutput_services(configs: list[ThreadConfig]) -> list[PVOutputStatusSer
         _require_three_phases_for_line_to_line(device)
         for sensor in [sensor for sensor in device.get_all_sensors().values() if sensor.publishable and sensor.raw_state_topic is not None]:
             match sensor:
+                case BatteryPower():
+                    if active_config.pvoutput.battery_power == BatteryPowerSource.INSTANTANEOUS:
+                        sensor.publish_raw = True
+                        status_topics[StatusField.BATTERY_POWER].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor)))
                 case DailyChargeEnergy():
                     if active_config.pvoutput.consumption == ConsumptionSource.NET_OF_BATTERY:
                         sensor.publish_raw = True
@@ -189,14 +195,16 @@ def get_pvoutput_services(configs: list[ThreadConfig]) -> list[PVOutputStatusSer
                 case ESSTotalChargedEnergy():
                     sensor.publish_raw = True
                     status_topics[StatusField.BATTERY_CHARGED].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor)))
-                    status_topics[StatusField.BATTERY_POWER].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor)))
+                    if active_config.pvoutput.battery_power == BatteryPowerSource.LIFETIME:
+                        status_topics[StatusField.BATTERY_POWER].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor)))
                     if active_config.pvoutput.consumption == ConsumptionSource.NET_OF_BATTERY:
                         status_topics[StatusField.CONSUMPTION_ENERGY].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor)))
                         status_topics[StatusField.CONSUMPTION_POWER].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor)))
                 case ESSTotalDischargedEnergy():
                     sensor.publish_raw = True
                     status_topics[StatusField.BATTERY_DISCHARGED].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor)))
-                    status_topics[StatusField.BATTERY_POWER].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor, negate=True)))
+                    if active_config.pvoutput.battery_power == BatteryPowerSource.LIFETIME:
+                        status_topics[StatusField.BATTERY_POWER].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor, negate=True)))
                     if active_config.pvoutput.consumption == ConsumptionSource.NET_OF_BATTERY:
                         status_topics[StatusField.CONSUMPTION_ENERGY].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor, negate=True)))
                         status_topics[StatusField.CONSUMPTION_POWER].append(Topic(sensor.raw_state_topic, sensor.scan_interval, get_gain(sensor, negate=True)))

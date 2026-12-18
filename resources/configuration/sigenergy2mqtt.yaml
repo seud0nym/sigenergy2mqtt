@@ -651,6 +651,15 @@ pvoutput:
   #                 If not specified, the temperature will not be sent to
   #                 PVOutput.
   temperature-topic: "homeassistant/weather/temperature"
+  # battery-power
+  #   added: 2026.12.13
+  #   default: lifetime
+  #   description:  The source of the battery power (b1) value sent to
+  #                 PVOutput. Valid values are: lifetime (calculated from
+  #                 the change in lifetime charged and discharged energy
+  #                 over the status interval) or instantaneous (the plant
+  #                 Battery Power at the time of upload).
+  battery-power: lifetime
   # health-monitoring
   #   added: 2026.7.23
   #   default: true

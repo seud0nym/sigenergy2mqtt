@@ -5,6 +5,7 @@ import os
 import sys
 from typing import TYPE_CHECKING
 
+from sigenergy2mqtt.common.battery_power_source import BatteryPowerSource
 from sigenergy2mqtt.common.consumption_source import ConsumptionSource
 from sigenergy2mqtt.common.output_field import OutputField
 from sigenergy2mqtt.common.status_field import StatusField
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
     from .service import SettingsService
 
 __all__ = [
+    "BatteryPowerSource",
     "Config",
     "ConfigurationError",
     "ConsumptionSource",

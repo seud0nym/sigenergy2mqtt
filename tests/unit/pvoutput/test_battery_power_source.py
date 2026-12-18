@@ -1,0 +1,139 @@
+"""pvoutput.battery-power selects how PVOutput b1 (battery power) is produced."""
+
+import time
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from sigenergy2mqtt.common import BatteryPowerSource, ConsumptionSource, StatusField
+from sigenergy2mqtt.config import active_config
+from sigenergy2mqtt.config.models.pvoutput import PvOutputConfig
+from sigenergy2mqtt.pvoutput import get_pvoutput_services
+from sigenergy2mqtt.pvoutput.service_topics import Calculation
+from sigenergy2mqtt.sensors.plant.read_only import (
+    BatteryPower,
+    ESSTotalChargedEnergy,
+    ESSTotalDischargedEnergy,
+)
+
+# --------------------------------------------------------------------------- config
+
+
+def test_default_is_lifetime():
+    assert PvOutputConfig().battery_power == BatteryPowerSource.LIFETIME
+
+
+def test_instantaneous_accepted_from_yaml_alias():
+    assert PvOutputConfig(**{"battery-power": "instantaneous"}).battery_power == BatteryPowerSource.INSTANTANEOUS
+
+
+def test_validator_accepts_enum_and_rejects_invalid():
+    assert PvOutputConfig.validate_battery_power(BatteryPowerSource.LIFETIME) == BatteryPowerSource.LIFETIME
+    with pytest.raises(ValueError, match="pvoutput.battery-power must be one of: lifetime, instantaneous"):
+        PvOutputConfig.validate_battery_power("average")
+
+
+def test_invalid_value_rejected_by_model():
+    with pytest.raises(ValueError, match="pvoutput.battery-power must be one of"):
+        PvOutputConfig(**{"battery-power": "bogus"})
+
+
+def test_cli_accepts_choices():
+    from sigenergy2mqtt.config import const
+
+    assert const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER == "SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER"
+    from sigenergy2mqtt.config import cli
+
+    parser = cli.get_parser()
+    args = parser.parse_args(["--pvoutput-battery-power", "instantaneous"])
+    assert getattr(args, const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER) == "instantaneous"
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--pvoutput-battery-power", "bogus"])
+
+
+# --------------------------------------------------------------------------- wiring
+
+
+def _sensor(cls, name, publishable=True):
+    sensor = MagicMock(spec=cls)
+    sensor.publishable = publishable
+    sensor.scan_interval = 60
+    sensor.state_topic = f"state/{name}"
+    sensor.raw_state_topic = f"raw/{name}"
+    sensor.gain = None
+    sensor.unit = "kWh" if cls is not BatteryPower else "W"
+    sensor.publish_raw = False
+    return sensor
+
+
+def _plant(index: int):
+    plant = MagicMock()
+    plant.name = f"Plant {index}"
+    plant.plant_index = index
+    plant.power_phases = None
+    sensors = {
+        "charged": _sensor(ESSTotalChargedEnergy, f"charged{index}"),
+        "discharged": _sensor(ESSTotalDischargedEnergy, f"discharged{index}"),
+        "power": _sensor(BatteryPower, f"power{index}"),
+    }
+    for s in sensors.values():
+        s.gain = 1000.0 if s is not sensors["power"] else None
+    plant.get_all_sensors.return_value = sensors
+    return plant, sensors
+
+
+def _status(mode, consumption=None, plants=1):
+    built = [_plant(i) for i in range(plants)]
+    configs = [SimpleNamespace(devices=[p for p, _ in built])]
+    with (
+        patch.object(active_config.pvoutput, "enabled", True),
+        patch.object(active_config.pvoutput, "battery_power", mode),
+        patch.object(active_config.pvoutput, "consumption", consumption),
+    ):
+        status = get_pvoutput_services(configs)[0]
+        calc = status._service_topics[StatusField.BATTERY_POWER].calculation
+    return status, [s for _, s in built], calc
+
+
+def _topics(status, field):
+    return {t.topic for t in status._service_topics[field].values()}
+
+
+def test_lifetime_wiring_uses_energy_topics_only():
+    status, sensors, calc = _status(BatteryPowerSource.LIFETIME)
+    assert _topics(status, StatusField.BATTERY_POWER) == {"raw/charged0", "raw/discharged0"}
+    assert sensors[0]["power"].publish_raw is False
+    assert calc == Calculation.SUM | Calculation.DIFFERENCE | Calculation.CONVERT_TO_WATTS
+
+
+def test_instantaneous_wiring_uses_battery_power_only():
+    status, sensors, calc = _status(BatteryPowerSource.INSTANTANEOUS)
+    assert _topics(status, StatusField.BATTERY_POWER) == {"raw/power0"}
+    assert sensors[0]["power"].publish_raw is True
+    assert calc == Calculation.SUM
+    assert _topics(status, StatusField.BATTERY_CHARGED) == {"raw/charged0"}
+    assert _topics(status, StatusField.BATTERY_DISCHARGED) == {"raw/discharged0"}
+
+
+def test_instantaneous_keeps_net_of_battery_consumption_power_topics():
+    status, _, _ = _status(BatteryPowerSource.INSTANTANEOUS, consumption=ConsumptionSource.NET_OF_BATTERY)
+    assert {"raw/charged0", "raw/discharged0"} <= _topics(status, StatusField.CONSUMPTION_POWER)
+
+
+# --------------------------------------------------------------------------- payload
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("powers", "expected"),
+    [([1500.0, -400.0], 1100.0), ([-800.0], -800.0), ([0.0], 0.0)],
+)
+async def test_instantaneous_payload_sums_plants_keeping_negative_and_zero(powers, expected):
+    status, _, _ = _status(BatteryPowerSource.INSTANTANEOUS, plants=len(powers))
+    b1 = status._service_topics[StatusField.BATTERY_POWER]
+    with patch("sigenergy2mqtt.pvoutput.service.PVOutputSettings.donator", True):
+        for i, power in enumerate(powers):
+            await b1.handle_update(None, MagicMock(), power, f"raw/power{i}", MagicMock())
+        payload, _ = status._create_payload(time.localtime())
+    assert payload[StatusField.BATTERY_POWER.value] == pytest.approx(expected)

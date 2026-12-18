@@ -13,6 +13,7 @@ from typing import Any
 
 import requests  # pyrefly: ignore
 
+from sigenergy2mqtt.common.battery_power_source import BatteryPowerSource
 from sigenergy2mqtt.common.status_field import StatusField
 from sigenergy2mqtt.common.voltage_source import VoltageSource
 from sigenergy2mqtt.config import active_config
@@ -57,7 +58,8 @@ class PVOutputStatusService(Service):
         _v10 = ServiceTopics(self, bool(active_config.pvoutput.extended[StatusField.V10]), value_key=StatusField.V10, calc=Calculation.MEAN, decimals=4, donation=True, negative=True)
         _v11 = ServiceTopics(self, bool(active_config.pvoutput.extended[StatusField.V11]), value_key=StatusField.V11, calc=Calculation.MEAN, decimals=4, donation=True, negative=True)
         _v12 = ServiceTopics(self, bool(active_config.pvoutput.extended[StatusField.V12]), value_key=StatusField.V12, calc=Calculation.MEAN, decimals=4, donation=True, negative=True)
-        _b1 = ServiceTopics(self, True, value_key=StatusField.BATTERY_POWER, calc=Calculation.SUM | Calculation.DIFFERENCE | Calculation.CONVERT_TO_WATTS, decimals=1, donation=True, negative=True)
+        b1_calc = Calculation.SUM if active_config.pvoutput.battery_power == BatteryPowerSource.INSTANTANEOUS else Calculation.SUM | Calculation.DIFFERENCE | Calculation.CONVERT_TO_WATTS
+        _b1 = ServiceTopics(self, True, value_key=StatusField.BATTERY_POWER, calc=b1_calc, decimals=1, donation=True, negative=True)
         _b2 = ServiceTopics(self, True, value_key=StatusField.BATTERY_SOC, calc=Calculation.AVERAGE, donation=True, decimals=1)
         _b3 = ServiceTopics(self, True, value_key=StatusField.BATTERY_CAPACITY, donation=True)
         _b4 = ServiceTopics(self, True, value_key=StatusField.BATTERY_CHARGED, donation=True)

@@ -61,6 +61,7 @@ usage: python3 -m sigenergy2mqtt [-h] [-c [SIGENERGY2MQTT_CONFIG]]
                                  [--pvoutput-exports] [--pvoutput-imports]
                                  [--pvoutput-output-hour [SIGENERGY2MQTT_PVOUTPUT_OUTPUT_HOUR]]
                                  [--pvoutput-temp-topic [SIGENERGY2MQTT_PVOUTPUT_TEMP_TOPIC]]
+                                 [--pvoutput-battery-power [{lifetime,instantaneous}]]
                                  [--pvoutput-voltage [{phase-a,phase-b,phase-c,l/n-avg,l/l-avg,pv}]]
                                  [--pvoutput-ext-v7 [SIGENERGY2MQTT_PVOUTPUT_EXT_V7]]
                                  [--pvoutput-ext-v8 [SIGENERGY2MQTT_PVOUTPUT_EXT_V8]]
@@ -372,6 +373,13 @@ options:
                         or a Home Assistant sensor entity id (sensor.<id> or
                         ha:sensor.<id>, app only). If not specified, the
                         temperature will not be sent to PVOutput.
+  --pvoutput-battery-power [{lifetime,instantaneous}]
+                        The source of the battery power (b1) value sent to
+                        PVOutput. Valid values are: lifetime (calculated from
+                        the change in lifetime charged and discharged energy
+                        over the status interval) or instantaneous (the plant
+                        Battery Power at the time of upload). If not
+                        specified, defaults to 'lifetime'.
   --pvoutput-voltage [{phase-a,phase-b,phase-c,l/n-avg,l/l-avg,pv}]
                         The source of the voltage value to be sent to
                         PVOutput. Valid values are: phase-a, phase-b, phase-c,

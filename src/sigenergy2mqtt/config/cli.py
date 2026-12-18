@@ -537,6 +537,15 @@ def get_parser() -> argparse.ArgumentParser:
         help="The source of the voltage value to be sent to PVOutput. Valid values are: phase-a, phase-b, phase-c, l/n-avg (line to neutral average), l/l-avg (line to line average; requires a three-phase system) or pv (average across PV strings). If not specified, defaults to 'l/n-avg'.",
     )
     parser.add_argument(
+        "--pvoutput-battery-power",
+        nargs="?",
+        action="store",
+        dest=const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER,
+        choices=["lifetime", "instantaneous"],
+        default=os.getenv(const.SIGENERGY2MQTT_PVOUTPUT_BATTERY_POWER, None),
+        help="The source of the battery power (b1) value sent to PVOutput. Valid values are: lifetime (calculated from the change in lifetime charged and discharged energy over the status interval) or instantaneous (the plant Battery Power at the time of upload). If not specified, defaults to 'lifetime'.",
+    )
+    parser.add_argument(
         "--pvoutput-ext-v7",
         nargs="?",
         action="store",
