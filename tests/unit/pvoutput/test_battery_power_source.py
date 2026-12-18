@@ -210,3 +210,20 @@ def test_repeat_allowance_does_not_apply_to_lifetime_battery_power():
     instantaneous, _, _ = _status(BatteryPowerSource.INSTANTANEOUS)
     assert lifetime._service_topics[StatusField.BATTERY_POWER]._is_instantaneous_battery_power() is False
     assert instantaneous._service_topics[StatusField.BATTERY_POWER]._is_instantaneous_battery_power() is True
+
+
+@pytest.mark.asyncio
+async def test_sample_accepted_by_gate_is_not_dropped_by_the_sum_at_the_boundary():
+    status, _, _ = _status(BatteryPowerSource.INSTANTANEOUS)
+    b1 = status._service_topics[StatusField.BATTERY_POWER]
+    await b1.handle_update(None, MagicMock(), 800.0, "raw/power0", MagicMock())
+    _age(b1["raw/power0"], 125)  # the wall clock is now 125s after the sample...
+    published_at = time.mktime(b1["raw/power0"].timestamp)
+    with (
+        patch.object(active_config, "repeated_state_publish_interval", 60),
+        patch.object(active_config.pvoutput, "started", published_at - 7200),
+        patch("sigenergy2mqtt.pvoutput.service.PVOutputSettings.donator", True),
+    ):
+        # ...but the payload clock is exactly at the limit (scan 60 + repeat 60), so the gate accepts the sample
+        payload, _ = status._create_payload(time.localtime(published_at + 120))
+    assert payload[StatusField.BATTERY_POWER.value] == pytest.approx(800.0)

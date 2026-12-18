@@ -247,15 +247,16 @@ class ServiceTopics(dict[str, Topic]):
             )
         return True
 
-    def _sum_into(self, payload: dict[str, float | int | str], value_key: OutputField | StatusField, datetime_key: str | None = None) -> bool:
+    def _sum_into(self, payload: dict[str, float | int | str], value_key: OutputField | StatusField, datetime_key: str | None = None, now: float | None = None) -> bool:
         """Write a summed or differential value into *payload*.
 
         Args:
             payload: Payload being assembled.
             value_key: Target payload field for the numeric value.
             datetime_key: Optional payload field for the timestamp.
+            now: Current time in seconds, used to exclude stale instantaneous samples (defaults to the present).
         """
-        total, at, count = self.aggregate(exclude_zero=False)
+        total, at, count = self.aggregate(exclude_zero=False, now=now)
         if count > 0 and total is not None and (self._allow_negative or total >= 0.0):
             payload[value_key.value] = round(total, self.decimals if self.decimals > 0 else None)
             if datetime_key is not None and at is not None:
@@ -289,16 +290,17 @@ class ServiceTopics(dict[str, Topic]):
             elif Calculation.L_L_AVG in self.calculation:
                 return self._line_to_line_into(payload, self._value_key, self._datetime_key, interval_minutes, now)
             else:  # SUM
-                return self._sum_into(payload, self._value_key, self._datetime_key)
+                return self._sum_into(payload, self._value_key, self._datetime_key, time.mktime(now))
         else:
             return False
 
-    def aggregate(self, exclude_zero: bool, never_return_none: bool = False) -> tuple[float | None, str | None, int]:
+    def aggregate(self, exclude_zero: bool, never_return_none: bool = False, now: float | None = None) -> tuple[float | None, str | None, int]:
         """Aggregate topic states and return total, latest time, and count.
 
         Args:
             exclude_zero: Whether to ignore zero-valued states.
             never_return_none: Whether to return ``0.0`` instead of ``None``.
+            now: Current time in seconds, used to exclude stale instantaneous samples (defaults to the present).
         """
         if not self.enabled:
             return 0.0 if never_return_none else None, None, 0
@@ -309,8 +311,9 @@ class ServiceTopics(dict[str, Topic]):
         count: int = 0
         total: float = 0.0
         instantaneous = self._is_instantaneous_battery_power()
+        now_seconds = now if now is not None else time.time()
         for topic in self.values():
-            if instantaneous and self._is_stale_instantaneous(topic):
+            if instantaneous and self._is_stale_instantaneous(topic, now_seconds):
                 continue  # A plant that has stopped reporting must not keep contributing its last reading
             if topic.timestamp is not None and (not exclude_zero or (topic.state is not None and topic.state > 0.0) or Calculation.DIFFERENCE in self.calculation):
                 state: float = topic.state if topic.state is not None and (self._allow_negative or topic.state >= 0.0) else 0.0
@@ -351,15 +354,19 @@ class ServiceTopics(dict[str, Topic]):
         """Return True when this is b1 sourced from instantaneous battery power (not lifetime energy)."""
         return self._value_key == StatusField.BATTERY_POWER and Calculation.DIFFERENCE not in self.calculation
 
-    def _is_stale_instantaneous(self, topic: Topic) -> bool:
-        """Return True if an instantaneous battery power topic has not been updated within its allowed age."""
+    def _is_stale_instantaneous(self, topic: Topic, now_seconds: float) -> bool:
+        """Return True if an instantaneous battery power topic has not been updated within its allowed age.
+
+        Uses the same clock (*now_seconds*) as :meth:`check_is_updating`, so a sample the update gate accepted is not
+        then dropped from the sum.
+        """
         repeat_interval = active_config.repeated_state_publish_interval
         if topic.timestamp is None or not isinstance(repeat_interval, (int, float)) or repeat_interval < 0:
             return False
-        if time.time() - active_config.pvoutput.started < 120:
+        if now_seconds - active_config.pvoutput.started < 120:
             return False
         updated = topic.timestamp if topic.restore_timestamp is None or topic.timestamp > topic.restore_timestamp else topic.restore_timestamp
-        return time.time() - time.mktime(updated) > (topic.scan_interval or 0) + repeat_interval
+        return now_seconds - time.mktime(updated) > (topic.scan_interval or 0) + repeat_interval
 
     def check_is_updating(self, interval_minutes: int, now_struct: time.struct_time) -> bool:
         """Warn when topic updates appear stale for the configured interval.
