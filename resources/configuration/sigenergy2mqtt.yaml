@@ -652,7 +652,7 @@ pvoutput:
   #                 PVOutput.
   temperature-topic: "homeassistant/weather/temperature"
   # battery-power
-  #   added: 2026.12.13
+  #   added: 2026.12.19
   #   default: lifetime
   #   description:  The source of the battery power (b1) value sent to
   #                 PVOutput. Valid values are: lifetime (calculated from
