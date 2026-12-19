@@ -398,6 +398,11 @@ class ServiceTopics(dict[str, Topic]):
                         # Unchanged values are only re-published every repeat interval (on the first scan after
                         # it elapses). If repeats are disabled, a quiet topic cannot be told from a failed one.
                         max_age = scan_interval + repeat_interval if repeat_interval >= 0 else math.inf
+                    elif Calculation.DIFFERENCE in self.calculation and repeat_interval >= 0:
+                        # A lifetime counter that is not changing (no import while self-sufficient, no generation
+                        # at night) is also only re-published every repeat interval. Allow for that so the flat
+                        # counter reports 0 rather than being omitted. With repeats disabled, keep the scan limit.
+                        max_age = scan_interval + repeat_interval
                     if seconds <= max_age:
                         if active_config.pvoutput.update_debug_logging:
                             logger.debug(f"{self._service.log_identity} Topic {topic.topic} for {self._name} last updated {seconds}s ago ({max_age=}s)")

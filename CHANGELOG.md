@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- PVOutput generation, consumption and battery power calculated from lifetime energy counters are no longer omitted while the counter is unchanged (e.g. no grid import while self-sufficient). An unchanged value is only re-published every `repeated-state-publish-interval`, so when that is longer than the scan interval the counter was treated as not updating, and the value was left out instead of being sent as 0
 - Environment variables and command line options now override the same setting in the configuration file, as documented. Previously, the configuration file value was used for most hyphenated settings (e.g. `pvoutput.output-hour`, `home-assistant.discovery-prefix`, `mqtt.tls-insecure`, `influxdb.batch-size`) and for every Home Assistant and Health Check setting. Sensor overrides from `SIGENERGY2MQTT_SENSOR_OVERRIDES_JSON` or `--debug-sensor` are now merged with those in the configuration file for each sensor, rather than being replaced by them (#397)
 - PVOutput consumption is now uploaded when `pvoutput.consumption` is `imported`. Previously no consumption value was sent with this setting, because the lifetime imported energy was not used to calculate consumption power (v4) (#399)
 
