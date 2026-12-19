@@ -241,10 +241,20 @@ class Settings(BaseSettings):
             alias = field_info.alias
             if alias and alias != field_name and alias in data:
                 val_alias = data.pop(alias)
-                if field_name not in data:
+                if data.get(field_name) is None or (isinstance(val_alias, dict) and not isinstance(data[field_name], dict)):
+                    # Also replaces an empty or non-mapping YAML entry (e.g. "sensor_overrides:" or "sensor_overrides: []")
+                    # with the mapping from the environment
                     data[field_name] = val_alias
                 elif isinstance(val_alias, dict) and isinstance(data[field_name], dict):
-                    data[field_name] = {**data[field_name], **val_alias}
+                    merged = {**data[field_name], **val_alias}
+                    if field_name == "sensor_overrides":
+                        # Merge each sensor's settings, so that an override from the environment (emitted under the
+                        # alias) does not discard the other settings for that sensor in the configuration file
+                        for sensor, settings in val_alias.items():
+                            existing = data[field_name].get(sensor)
+                            if isinstance(existing, dict) and isinstance(settings, dict):
+                                merged[sensor] = {**existing, **settings}
+                    data[field_name] = merged
 
         return data
 
