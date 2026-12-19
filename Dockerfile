@@ -3,16 +3,17 @@ FROM python:3.15-alpine3.24
 # Update all available packages to mitigate vulnerabilities
 RUN apk upgrade --update --no-cache --available
 
-# Mitigate Snyk findings for Alpine 3.24 and Python 3.15
-# - https://security.snyk.io/vuln/SNYK-ALPINE324-OPENSSL-22602641
-# - https://security.snyk.io/vuln/SNYK-ALPINE324-OPENSSL-22602642
-# - https://security.snyk.io/vuln/SNYK-ALPINE324-OPENSSL-22602643
-# - https://security.snyk.io/vuln/SNYK-ALPINE324-OPENSSL-22602645
-# - https://security.snyk.io/vuln/SNYK-ALPINE324-OPENSSL-22602647
-# - https://security.snyk.io/vuln/SNYK-ALPINE324-BUSYBOX-23200925
+# - https://security.snyk.io/vuln/SNYK-ALPINE324-BUSYBOX-24446377
+# - https://security.snyk.io/vuln/SNYK-ALPINE324-BUSYBOX-24446379
+# - https://security.snyk.io/vuln/SNYK-ALPINE324-BUSYBOX-24543482
+# - https://security.snyk.io/vuln/SNYK-ALPINE324-BUSYBOX-24543484
+# - https://security.snyk.io/vuln/SNYK-ALPINE324-BUSYBOX-24543483
 RUN apk update && \
-    apk add --no-cache 'openssl>=3.5.9-r1' 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' 'busybox>=1.37.0-r32'
-
+    apk add --no-cache 'busybox>=1.37.0-r35'
+# - https://security.snyk.io/vuln/SNYK-ALPINE324-SQLITE-24443809
+RUN deps="$(apk info -R .python-rundeps | grep -v -e 'depends on:' -e sqlite -e '^$')" && \
+    apk add --no-cache --virtual .python-rundeps-nosqlite $deps && \
+    apk del --no-cache .python-rundeps sqlite-libs
 
 ENV PYTHONUNBUFFERED=1
 
