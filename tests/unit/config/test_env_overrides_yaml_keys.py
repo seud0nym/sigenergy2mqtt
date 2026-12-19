@@ -95,7 +95,7 @@ def test_environment_sensor_overrides_merge_with_yaml_per_sensor(monkeypatch: py
     assert overrides["sanity-check-max-value"] == 1000
 
 
-@pytest.mark.parametrize("yaml", ["sensor_overrides:\n", "sensor-overrides:\n"])
+@pytest.mark.parametrize("yaml", ["sensor_overrides:\n", "sensor-overrides:\n", "sensor_overrides: []\n", "sensor-overrides: []\n"])
 def test_environment_sensor_overrides_replace_an_empty_yaml_entry(monkeypatch: pytest.MonkeyPatch, tmp_path, yaml: str) -> None:
     config_file = tmp_path / "sigenergy2mqtt.yaml"
     config_file.write_text(yaml)
