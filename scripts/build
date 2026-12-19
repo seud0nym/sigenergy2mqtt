@@ -82,6 +82,12 @@ if [[ $changed_files = n ]]; then
 else
     base_version=$(date +"%Y.%-m.%-d")
 
+    # The alpha/beta counter continues across days and only resets after a stable release
+    prerelease_counter=1
+    if [[ $old_version =~ ^[0-9]+\.[0-9]+\.[0-9]+[ab]([0-9]+)$ ]]; then
+        prerelease_counter=$((BASH_REMATCH[1] + 1))
+    fi
+
     if [[ $build_stable = y ]]; then
         new_version=$base_version
         pypi_version=$new_version
@@ -96,20 +102,10 @@ else
             fi
         fi
     elif [[ $build_beta = y ]]; then
-        if [[ $old_version =~ ^${base_version}[ab]([0-9]+)$ ]]; then
-            beta=$((BASH_REMATCH[1] + 1))
-        else
-            beta=1
-        fi
-        new_version="${base_version}b${beta}"
+        new_version="${base_version}b${prerelease_counter}"
         pypi_version=$new_version
     else
-        if [[ $old_version =~ ^${base_version}[ab]([0-9]+)$ ]]; then
-            alpha=$((BASH_REMATCH[1] + 1))
-        else
-            alpha=1
-        fi
-        new_version="${base_version}a${alpha}"
+        new_version="${base_version}a${prerelease_counter}"
         pypi_version=$new_version
     fi
 
