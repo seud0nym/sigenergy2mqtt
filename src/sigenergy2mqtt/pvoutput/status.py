@@ -46,6 +46,9 @@ class PVOutputStatusService(Service):
         self._ha_extended_entities = ha_extended_entities or {}
         self._ha_supervisor_warning_emitted = False
 
+        # v1 and v3 are intentionally disabled. Generation and consumption are uploaded as power (v2/v4), which is
+        # calculated from the difference in the same lifetime energy counters, and PVOutput derives the energy from
+        # the power. Topics routed to v1/v3 are dropped: they are not stored, subscribed to or uploaded.
         _v1 = ServiceTopics(self, False, value_key=StatusField.GENERATION_ENERGY)
         _v2 = ServiceTopics(self, True, value_key=StatusField.GENERATION_POWER, calc=Calculation.SUM | Calculation.DIFFERENCE | Calculation.CONVERT_TO_WATTS)
         _v3 = ServiceTopics(self, False, value_key=StatusField.CONSUMPTION_ENERGY)

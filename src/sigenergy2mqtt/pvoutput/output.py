@@ -40,6 +40,8 @@ class PVOutputOutputService(Service):
         """
         super().__init__("PVOutput Add Output Service", unique_id="pvoutput_output", model="PVOutput.AddOutput")
 
+        # c and g are intentionally disabled: daily consumption and generation are derived by PVOutput from the v2/v4
+        # power uploaded by the status service. Topics routed to them are dropped: not stored, subscribed to or uploaded.
         _c = ServiceTopics(self, False, value_key=OutputField.CONSUMPTION)  # Disable EoD consumption update because it is updated via the status service
         _eh = TimePeriodServiceTopics(self, active_config.pvoutput.exports, value_key=OutputField.EXPORT_HIGH_SHOULDER)
         _eo = TimePeriodServiceTopics(self, active_config.pvoutput.exports, value_key=OutputField.EXPORT_OFF_PEAK)
