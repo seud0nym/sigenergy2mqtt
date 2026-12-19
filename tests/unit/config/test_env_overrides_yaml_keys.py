@@ -93,3 +93,24 @@ def test_environment_sensor_overrides_merge_with_yaml_per_sensor(monkeypatch: py
     overrides = Settings().sensor_overrides["PlantPVPower"]
     assert overrides["publishable"] is True
     assert overrides["sanity-check-max-value"] == 1000
+
+
+@pytest.mark.parametrize("yaml", ["sensor_overrides:\n", "sensor-overrides:\n"])
+def test_environment_sensor_overrides_replace_an_empty_yaml_entry(monkeypatch: pytest.MonkeyPatch, tmp_path, yaml: str) -> None:
+    config_file = tmp_path / "sigenergy2mqtt.yaml"
+    config_file.write_text(yaml)
+    monkeypatch.setenv(const.SIGENERGY2MQTT_CONFIG, str(config_file))
+    monkeypatch.setenv(const.SIGENERGY2MQTT_MODBUS_HOST, "127.0.0.1")
+    monkeypatch.setenv(const.SIGENERGY2MQTT_SENSOR_OVERRIDES_JSON, '{"PlantPVPower": {"publishable": false}}')
+
+    assert Settings().sensor_overrides["PlantPVPower"]["publishable"] is False
+
+
+def test_environment_values_fill_an_empty_snake_case_yaml_section(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    config_file = tmp_path / "sigenergy2mqtt.yaml"
+    config_file.write_text("home_assistant:\n")
+    monkeypatch.setenv(const.SIGENERGY2MQTT_CONFIG, str(config_file))
+    monkeypatch.setenv(const.SIGENERGY2MQTT_MODBUS_HOST, "127.0.0.1")
+    monkeypatch.setenv(const.SIGENERGY2MQTT_HASS_DISCOVERY_PREFIX, "envprefix")
+
+    assert Settings().home_assistant.discovery_prefix == "envprefix"

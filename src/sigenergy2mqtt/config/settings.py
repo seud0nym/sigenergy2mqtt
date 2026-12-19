@@ -241,7 +241,8 @@ class Settings(BaseSettings):
             alias = field_info.alias
             if alias and alias != field_name and alias in data:
                 val_alias = data.pop(alias)
-                if field_name not in data:
+                if data.get(field_name) is None:
+                    # Also replaces an empty YAML entry (e.g. "sensor_overrides:") with the value from the environment
                     data[field_name] = val_alias
                 elif isinstance(val_alias, dict) and isinstance(data[field_name], dict):
                     merged = {**data[field_name], **val_alias}
