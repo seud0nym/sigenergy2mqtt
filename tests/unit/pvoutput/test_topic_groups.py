@@ -26,7 +26,7 @@ from sigenergy2mqtt.sensors.plant.read_only import (
 )
 
 # Groups that are disabled by design: generation and consumption are uploaded as power (v2/v4) and PVOutput
-# derives the energy from it, so topics routed here are registered but never uploaded.
+# derives the energy from it, so topics routed here are dropped: not stored, subscribed to or uploaded.
 INTENTIONALLY_INERT = {
     StatusField.GENERATION_ENERGY,
     StatusField.CONSUMPTION_ENERGY,
