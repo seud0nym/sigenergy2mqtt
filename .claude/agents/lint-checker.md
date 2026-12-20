@@ -17,12 +17,16 @@ The repository already has some ruff findings (unsorted imports, `BLE001` blind 
    git diff --name-only --diff-filter=ACMR HEAD -- '*.py'
    git ls-files --others --exclude-standard -- '*.py'
    ```
-   Also find deleted or renamed-away modules, which are not linted themselves but can break the files that import them:
+   Also find deleted or renamed-away modules, which are not linted themselves but can break the files that import them. Use `--name-status`, because `--name-only` lists a renamed module under its new path; the second column is the old path for both deletions and renames:
    ```bash
-   git diff --name-only --diff-filter=DR origin/main...HEAD -- '*.py'
-   git diff --name-only --diff-filter=DR HEAD -- '*.py'
+   git diff --name-status --diff-filter=DR origin/main...HEAD -- '*.py' | awk -F'\t' '{print $2}'
+   git diff --name-status --diff-filter=DR HEAD -- '*.py' | awk -F'\t' '{print $2}'
    ```
-   For each, add the surviving files that import it (`grep -rlE "<dotted.module.name>|from <package> import <module>" src tests`) to the files to check. Stop only if both lists are empty.
+   For each old path, take the module name (the file stem, or the package directory name for `__init__.py`) and find the surviving importers, including relative imports such as `from .tariff_type import TariffType`:
+   ```bash
+   grep -rlE '^\s*(from|import)\s.*\b<module>\b' src tests --include='*.py'
+   ```
+   Add those files to the files to check (it may over-match a same-named module elsewhere, which only adds files). Never pass a deleted path to ruff. Stop only if both lists are empty.
 2. Run `.claude/scripts/ensure-venv.sh lint` once. It sets up `.venv` and installs ruff and pyright into it when they are not on PATH (neither is in the project's `test` extras). Below, use `ruff`/`pyright` from PATH, or else `.venv/bin/ruff`/`.venv/bin/pyright`.
    Ruff: `ruff check <files>` and `ruff format --diff <files>`. The project line length is 210 (see `.vscode/settings.json`). Pass `--line-length 210` if no config file sets it.
 3. Pyright: `pyright --pythonpath .venv/bin/python <changed files under src/>`. The config in `pyproject.toml` (`typeCheckingMode = "standard"`) excludes `tests/`. `src/` is currently clean, so every pyright error in a changed `src/` file matters.

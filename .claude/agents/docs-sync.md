@@ -21,7 +21,7 @@ Sensor names, select options, alarm bits and CLI help text are extracted from th
 
 - Never hand-edit `src/sigenergy2mqtt/translations/*.yaml`.
 - `translate_missing.py` without `--check` calls DeepL and needs `DEEPL_AUTH_KEY` (the maintainer keeps it in `scripts/.deepl`). Cloud sessions have neither the key nor network access to DeepL. If `--check` exits 3, do not invent translations: report which keys are untranslated and that the maintainer should run `scripts/translations` locally.
-- `verify_translations.py` exits 1 on any issue. Read its warnings and separate two kinds: **untranslated values** (a non-English value identical to English) are expected for new strings until DeepL runs, so report them as pending local translation; **missing keys**, load errors or anything else are real failures to fix (usually by re-running `update_en_translation.py`). With nothing pending, it must end with all files passing.
+- `verify_translations.py` exits 1 when it finds missing keys or untranslated values, but a non-English file that fails to load is only logged as an `ERROR` and skipped, without changing the exit code. So read its whole output, not just the exit code, and separate two kinds: **untranslated values** (a non-English value identical to English) are expected for new strings until DeepL runs, so report them as pending local translation; **missing keys**, load errors or anything else are real failures to fix (usually by re-running `update_en_translation.py`). With nothing pending, it must end with all files passing.
 
 ## 2. Generated reference docs
 

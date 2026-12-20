@@ -62,7 +62,7 @@ PYTHONPATH=src .venv/bin/python -m sigenergy2mqtt --help | grep -A3 -- --flag
 .venv/bin/python -m pytest -n auto -q tests/unit/config/
 ```
 
-Run `.claude/scripts/ensure-venv.sh` before these if `.venv` may be missing or incomplete. `verify_translations.py` exits 1 while the other languages still hold English placeholders for the new help text: that is expected until DeepL runs. Report those as pending translation, and treat only missing keys or load errors as failures.
+Run `.claude/scripts/ensure-venv.sh` before these if `.venv` may be missing or incomplete. `verify_translations.py` exits 1 while the other languages still hold English placeholders for the new help text: that is expected until DeepL runs. Report those as pending translation, and treat only missing keys or load errors as failures. A file that fails to load is logged as `ERROR` without affecting the exit code, so read the output.
 
 ## Report
 
