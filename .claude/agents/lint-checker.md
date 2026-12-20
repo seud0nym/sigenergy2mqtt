@@ -17,8 +17,14 @@ The repository already has some ruff findings (unsorted imports, `BLE001` blind 
    git diff --name-only --diff-filter=ACMR HEAD -- '*.py'
    git ls-files --others --exclude-standard -- '*.py'
    ```
-   If none, say so and stop.
-2. Ruff: `ruff check <files>` and `ruff format --diff <files>` (if `ruff` is not on PATH, use `.venv/bin/ruff` or `.venv/bin/pip install ruff`). The project line length is 210 (see `.vscode/settings.json`). Pass `--line-length 210` if no config file sets it.
+   Also find deleted or renamed-away modules, which are not linted themselves but can break the files that import them:
+   ```bash
+   git diff --name-only --diff-filter=DR origin/main...HEAD -- '*.py'
+   git diff --name-only --diff-filter=DR HEAD -- '*.py'
+   ```
+   For each, add the surviving files that import it (`grep -rlE "<dotted.module.name>|from <package> import <module>" src tests`) to the files to check. Stop only if both lists are empty.
+2. Run `.claude/scripts/ensure-venv.sh lint` once. It sets up `.venv` and installs ruff and pyright into it when they are not on PATH (neither is in the project's `test` extras). Below, use `ruff`/`pyright` from PATH, or else `.venv/bin/ruff`/`.venv/bin/pyright`.
+   Ruff: `ruff check <files>` and `ruff format --diff <files>`. The project line length is 210 (see `.vscode/settings.json`). Pass `--line-length 210` if no config file sets it.
 3. Pyright: `pyright --pythonpath .venv/bin/python <changed files under src/>`. The config in `pyproject.toml` (`typeCheckingMode = "standard"`) excludes `tests/`. `src/` is currently clean, so every pyright error in a changed `src/` file matters.
 4. Tell new from pre-existing by comparing with the base version, not by line numbers alone. A change can cause a finding on a line it did not touch (removing an import gives `F821` at an unchanged use of the name; a changed signature gives a pyright error at an unchanged call site). For each changed file, lint the base version too and compare:
    ```bash

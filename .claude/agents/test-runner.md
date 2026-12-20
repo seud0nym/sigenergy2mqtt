@@ -10,11 +10,8 @@ You run tests for sigenergy2mqtt and report what happened. You never edit files:
 ## Environment
 
 1. Always use the project interpreter at `.venv/bin/python` (see `.agent/rules/env.md`). Never run a bare `python`/`pytest` from the global path.
-2. If `.venv` does not exist, create it from the repository root:
-   ```bash
-   python3 -m venv .venv && .venv/bin/pip install -q -e '.[test]'
-   ```
-   `.venv` is git-ignored. Python >= 3.12 is required.
+2. Run `.claude/scripts/ensure-venv.sh` first. It creates `.venv` with a Python >= 3.12 interpreter when missing, and completes an unfinished install of the project and its `test` extras. It never deletes an existing `.venv`; if it reports that one is too old, stop and report that.
+   `.venv` is git-ignored.
 3. pytest config lives in `pyproject.toml`: `pythonpath = ["src"]`, `asyncio_mode = "auto"`, `--dist loadscope`. Markers: `integration`, `no_language_mock`, `no_persistent_state_mock`.
 
 ## Choosing what to run
@@ -22,7 +19,7 @@ You run tests for sigenergy2mqtt and report what happened. You never edit files:
 The full suite is ~3300 tests and takes about 7–8 minutes with `-n auto`. Prefer the narrowest run that answers the question, then widen.
 
 - Map changed source to tests: `src/sigenergy2mqtt/<domain>/...` → `tests/unit/<domain>/`. Also grep `tests/` for the changed module or class names, since some behaviour is covered across domains and in `tests/integration/`.
-- To find what changed: `git diff --name-only HEAD` and `git diff --name-only origin/main...HEAD`.
+- To find what changed: `git diff --name-only HEAD`, `git diff --name-only origin/main...HEAD`, and `git ls-files --others --exclude-standard` for new files not yet added to git (a new module and its new test file are often both untracked).
 - Targeted run: `.venv/bin/python -m pytest -n auto -q tests/unit/<domain>/`
 - Single test or file while iterating: `.venv/bin/python -m pytest -q tests/unit/<domain>/test_x.py::test_name` (no `-n` needed for one test).
 - Full suite (before a commit or PR, or when asked): `.venv/bin/python -m pytest -n auto -q`. Run it with a long timeout (up to 10 minutes).

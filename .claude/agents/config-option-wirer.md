@@ -18,17 +18,26 @@ Find a sibling option in the same section (for example another `pvoutput.*` sett
 
 ## Naming
 
+Names follow each section's existing prefixes, which are not always derived from the YAML section name. Copy the prefix that sibling options in the same section use for each of these, and never invent a new one:
+
+| Section (YAML) | Environment variable | CLI flag | README anchor |
+|---|---|---|---|
+| `home-assistant` | `SIGENERGY2MQTT_HASS_*` | `--hass-*` | `opt_home_assistant_*` |
+| `influxdb` | `SIGENERGY2MQTT_INFLUX_*` | `--influxdb-*` | `opt_influxdb_*` |
+| `pvoutput`, `modbus`, `mqtt`, `cloud`, ... | `SIGENERGY2MQTT_<SECTION>_*` | `--<section>-*` | `opt_<section>_*` |
+
+Check the current prefixes with `grep -E '^SIGENERGY2MQTT_' src/sigenergy2mqtt/config/const.py`, `grep -oE '"--[a-z-]+' src/sigenergy2mqtt/config/cli.py` and `grep -o 'id="opt_[a-z_]*' resources/configuration/README.md`. Within a section:
+
 - YAML key: `<section>.<hyphenated-name>`, e.g. `pvoutput.battery-power`.
-- Environment variable: `SIGENERGY2MQTT_<SECTION>_<NAME>`, upper case with underscores.
-- CLI flag: `--<section>-<hyphenated-name>`.
+- Environment variable: the section's prefix plus the name in upper case with underscores.
+- CLI flag: the section's prefix plus the hyphenated name. Boolean options may use `--no-*` like their siblings.
 - Pydantic field: snake_case with `alias="<hyphenated-name>"`.
-- README anchor: `opt_<section>_<name>` with underscores.
 
 ## Checklist
 
 1. `src/sigenergy2mqtt/config/const.py`: `SIGENERGY2MQTT_X: Final = "SIGENERGY2MQTT_X"  # added: YYYY.M.D`. The `added:` value is the version the option will first ship in: the date of the next build, in the same format as `src/sigenergy2mqtt/config/version.py` with no zero padding. If unsure, use today's date and say so in your report. The same date must appear in ENV.md and the sample YAML.
 2. `src/sigenergy2mqtt/config/cli.py`: `parser.add_argument("--flag", dest=const.SIGENERGY2MQTT_X, default=os.getenv(const.SIGENERGY2MQTT_X, None), help="...")`, with `choices=` for enums and the matching `action`/`type`/`nargs` of sibling options. The `help` text is the canonical English description; it is extracted into translations.
-3. `src/sigenergy2mqtt/config/sources.py`: `_set(<section>, "<hyphenated-name>", g(const.SIGENERGY2MQTT_X))`. Use the hyphenated key so that env/CLI values override the YAML value (see `c543092`). Check whether a coercion helper from `config/coerce.py` is needed, as for siblings of the same type.
+3. `src/sigenergy2mqtt/config/sources.py`: `_set(<section>, "<field_name>", g(const.SIGENERGY2MQTT_X))`, using the same key style as the sibling `_set` calls (most use the snake_case field name). The source renames each key to the model alias, so env/CLI values override the YAML value whichever style is used (see `c543092`); `tests/unit/config/test_env_overrides_yaml_keys.py` checks this. Check whether a coercion helper from `config/coerce.py` is needed, as for siblings of the same type.
 4. `src/sigenergy2mqtt/config/models/<section>.py`: the field with default, `alias`, and a `field_validator` producing a clear `"<section>.<key> must be ..."` error for bad values. Put any new enum in `src/sigenergy2mqtt/common/` and export it from `common/__init__.py` and `config/__init__.py` as siblings are.
 5. `src/sigenergy2mqtt/config/validation.py` / `validators.py`: only if cross-field validation is needed.
 6. The code that consumes the setting.
@@ -38,7 +47,7 @@ Find a sibling option in the same section (for example another `pvoutput.*` sett
 10. `resources/configuration/sigenergy2mqtt.schema.yaml`: the key's type, plus `enum`/`minimum`/`maximum` as appropriate.
 11. `scripts/yaml_to_env.py`: `set_env(const.SIGENERGY2MQTT_X, <section>.get("<hyphenated-name>"))`.
 12. `src/sigenergy2mqtt/translations/en.yaml`: generate it by running `.venv/bin/python scripts/update_en_translation.py`. Never hand-edit translation files. This also propagates the new key to the other language files with English placeholder text; translating those needs a DeepL key that is not available in cloud sessions, so report that the maintainer should run `scripts/translations` locally.
-13. `resources/configuration/CLI.md`: generated. Do not hand-edit; `scripts/update_md` regenerates it during a build. If the caller wants it updated now, regenerate it with the `PYTHONPATH=src .venv/bin/python -m sigenergy2mqtt --help` block that `scripts/update_md` uses, and keep its header lines.
+13. `resources/configuration/CLI.md`: generated, so never hand-edit it. `scripts/update_md` regenerates it during a build, including its `(Since Release <version>)` header. If the caller wants it updated now, run `source .venv/bin/activate && scripts/update_md <the added date>`. The script also rebuilds `SENSORS.md` and `TOPICS.md`; revert their changes if this option does not affect sensors. Check that the help block in `CLI.md` is not empty afterwards.
 14. `CHANGELOG.md`: an entry under `[Unreleased]` → `### Added` (or `Changed`), written for users: what the option does, its key name in backticks, and why someone would use it.
 15. Tests in `tests/unit/config/` (and the consuming domain): defaults, each valid value, rejection of an invalid value, and precedence (CLI > env > YAML). `tests/unit/config/test_env_overrides_yaml_keys.py` checks generically that every section field read from the environment lands on its YAML key: run it, and extend any test there that enumerates options explicitly.
 
@@ -53,7 +62,7 @@ PYTHONPATH=src .venv/bin/python -m sigenergy2mqtt --help | grep -A3 -- --flag
 .venv/bin/python -m pytest -n auto -q tests/unit/config/
 ```
 
-Create `.venv` with `python3 -m venv .venv && .venv/bin/pip install -q -e '.[test]'` if it is missing.
+Run `.claude/scripts/ensure-venv.sh` before these if `.venv` may be missing or incomplete. `verify_translations.py` exits 1 while the other languages still hold English placeholders for the new help text: that is expected until DeepL runs. Report those as pending translation, and treat only missing keys or load errors as failures.
 
 ## Report
 

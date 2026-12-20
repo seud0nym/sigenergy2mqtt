@@ -29,13 +29,13 @@ You write tests for sigenergy2mqtt. You change only files under `tests/`. If a t
 
 ## Verify
 
-Run what you wrote, using the project interpreter (create `.venv` with `python3 -m venv .venv && .venv/bin/pip install -q -e '.[test]'` if it is missing):
+Run `.claude/scripts/ensure-venv.sh lint` first (it sets up `.venv` with the test dependencies and makes ruff available). Then run what you wrote with the project interpreter:
 
 ```bash
 .venv/bin/python -m pytest -n auto -q <the test files you touched>
 ```
 
-Then run the whole domain directory once to check you broke nothing next to it. Run `ruff check <files you touched>` and fix findings in your own code.
+Then run the whole domain directory once to check you broke nothing next to it. Run `ruff check <files you touched>` (use `.venv/bin/ruff` if `ruff` is not on PATH) and fix findings in your own code.
 
 ## Report
 
