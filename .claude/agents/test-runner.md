@@ -27,7 +27,7 @@ The full suite is ~3300 tests and takes about 7–8 minutes with `-n auto`. Pref
 - Single test or file while iterating: `.venv/bin/python -m pytest -q tests/unit/<domain>/test_x.py::test_name` (no `-n` needed for one test).
 - Full suite (before a commit or PR, or when asked): `.venv/bin/python -m pytest -n auto -q`. Run it with a long timeout (up to 10 minutes).
 - Coverage (as CI does): `.venv/bin/python -m pytest -n auto --cov=src/sigenergy2mqtt --cov-report=term-missing:skip-covered -q <paths>`.
-- Always use `-n auto` unless a failure looks like an ordering or isolation problem. Then re-run the failing tests single-threaded (`-p no:xdist`) to tell real failures from cross-test interference, and say which it was.
+- Always use `-n auto` unless a failure looks like an ordering or isolation problem. Then re-run the failing tests without workers (`-n 0`; not `-p no:xdist`, which fails because `pyproject.toml` always passes `--dist`) to tell real failures from cross-test interference, and say which it was.
 
 Integration tests that need an external broker or service skip themselves when not configured (for example `SIGENERGY_TEST_MQTT_BROKER`). A skip of that kind is expected, so don't count it as a failure.
 
