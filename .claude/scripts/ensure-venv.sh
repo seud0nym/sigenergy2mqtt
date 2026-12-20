@@ -32,8 +32,34 @@ if ! .venv/bin/python -c "$supported" 2>/dev/null; then
     "$py" -m venv .venv
 fi
 
-if ! .venv/bin/python -c 'import sigenergy2mqtt, pytest, xdist, pytest_asyncio' 2>/dev/null; then
+# Install when pyproject.toml changed since the last successful install (the
+# stamp is written only after pip succeeds), or when any requirement of the
+# project or its "test" extra is not installed.
+stamp=.venv/.ensure-venv-pyproject.sha256
+want=$(sha256sum pyproject.toml | cut -d' ' -f1)
+deps_ok() {
+    .venv/bin/python - <<'EOF' 2>/dev/null
+import importlib.metadata as m, re, sys
+reqs = m.requires("sigenergy2mqtt") or []
+missing = []
+for req in reqs:
+    spec, _, marker = req.partition(";")
+    if marker and "extra" in marker and '"test"' not in marker and "'test'" not in marker:
+        continue
+    name = re.split(r"[\s\[<>=!~;]", spec.strip(), maxsplit=1)[0]
+    try:
+        m.distribution(name)
+    except m.PackageNotFoundError:
+        missing.append(name)
+if missing:
+    print("ensure-venv: missing " + ", ".join(missing), file=sys.stderr)
+sys.exit(1 if missing else 0)
+EOF
+}
+if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ] || ! deps_ok; then
     .venv/bin/pip install -q -e '.[test]'
+    deps_ok || { echo "ensure-venv: dependencies still missing after install" >&2; exit 1; }
+    echo "$want" > "$stamp"
 fi
 
 if [ "${1:-}" = "lint" ]; then
