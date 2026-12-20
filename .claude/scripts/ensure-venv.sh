@@ -32,6 +32,18 @@ if ! .venv/bin/python -c "$supported" 2>/dev/null; then
     "$py" -m venv .venv
 fi
 
+# Install into .venv whether or not it has pip (a venv made by `uv venv` has
+# none): use its pip, else uv, else bootstrap pip with ensurepip.
+venv_pip_install() {
+    if .venv/bin/python -m pip --version >/dev/null 2>&1; then
+        .venv/bin/python -m pip install -q "$@"
+    elif command -v uv >/dev/null; then
+        uv pip install -q --python .venv/bin/python "$@"
+    else
+        .venv/bin/python -m ensurepip --upgrade >/dev/null && .venv/bin/python -m pip install -q "$@"
+    fi
+}
+
 # Install when pyproject.toml changed since the last successful install (the
 # stamp is written only after pip succeeds), or when any requirement of the
 # project or its "test" extra is not installed.
@@ -57,7 +69,7 @@ sys.exit(1 if missing else 0)
 EOF
 }
 if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ] || ! deps_ok; then
-    .venv/bin/pip install -q -e '.[test]'
+    venv_pip_install -e '.[test]'
     deps_ok || { echo "ensure-venv: dependencies still missing after install" >&2; exit 1; }
     echo "$want" > "$stamp"
 fi
@@ -65,7 +77,7 @@ fi
 if [ "${1:-}" = "lint" ]; then
     for tool in ruff pyright; do
         if ! command -v "$tool" >/dev/null && [ ! -x ".venv/bin/$tool" ]; then
-            .venv/bin/pip install -q "$tool"
+            venv_pip_install "$tool"
         fi
     done
 fi
