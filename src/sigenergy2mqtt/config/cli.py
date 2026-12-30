@@ -9,6 +9,19 @@ from . import const
 logger = logging.getLogger(__name__)
 
 
+class _ExtendListAction(argparse.Action):
+    """
+    Accumulate the values of a multi-value option that is specified more than once.
+
+    Unlike argparse's built-in ``extend``, command line values replace the
+    default, which is a plain string when it comes from an environment variable.
+    """
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        current = getattr(namespace, self.dest, None)
+        setattr(namespace, self.dest, [*(current if isinstance(current, list) else []), *(values or [])])
+
+
 def get_parser() -> argparse.ArgumentParser:
     """Creates and returns the argument parser."""
     parser = argparse.ArgumentParser(
@@ -355,7 +368,7 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--modbus-inverter-device-id",
         nargs="*",
-        action="store",
+        action=_ExtendListAction,
         dest=const.SIGENERGY2MQTT_MODBUS_INVERTER_DEVICE_ID,
         default=os.getenv(const.SIGENERGY2MQTT_MODBUS_INVERTER_DEVICE_ID, None),
         help="**The Sigenergy Inverter Modbus Device ID. Multiple device IDS may be specified, separated by commas.",
@@ -363,7 +376,7 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--modbus-accharger-device-id",
         nargs="*",
-        action="store",
+        action=_ExtendListAction,
         dest=const.SIGENERGY2MQTT_MODBUS_ACCHARGER_DEVICE_ID,
         default=os.getenv(const.SIGENERGY2MQTT_MODBUS_ACCHARGER_DEVICE_ID, None),
         help="The Sigenergy AC Charger Modbus Device ID. Multiple device IDS may be specified, separated by commas.",
@@ -371,7 +384,7 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--modbus-dccharger-device-id",
         nargs="*",
-        action="store",
+        action=_ExtendListAction,
         dest=const.SIGENERGY2MQTT_MODBUS_DCCHARGER_DEVICE_ID,
         default=os.getenv(const.SIGENERGY2MQTT_MODBUS_DCCHARGER_DEVICE_ID, None),
         help="The Sigenergy DC Charger Modbus Device ID. Multiple device IDS may be specified, separated by commas.",
@@ -706,7 +719,7 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--influxdb-include",
         nargs="*",
-        action="store",
+        action=_ExtendListAction,
         dest=const.SIGENERGY2MQTT_INFLUX_INCLUDE,
         default=os.getenv(const.SIGENERGY2MQTT_INFLUX_INCLUDE, None),
         help="Specify sensors to be included in InfluxDB updates using either the full or partial entity id or sensor class name (e.g. specifying 'daily' would match all sensors with daily in their entity name), or a regular expression to be matched against the entity id or sensor class name (e.g. '^PowerFactor$' only matches the single class name).",
@@ -714,7 +727,7 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--influxdb-exclude",
         nargs="*",
-        action="store",
+        action=_ExtendListAction,
         dest=const.SIGENERGY2MQTT_INFLUX_EXCLUDE,
         default=os.getenv(const.SIGENERGY2MQTT_INFLUX_EXCLUDE, None),
         help="Specify sensors to be excluded from InfluxDB updates using either the full or partial entity id or sensor class name (e.g. specifying 'daily' would match all sensors with daily in their entity name), or a regular expression to be matched against the entity id or sensor class name (e.g. '^PowerFactor$' only matches the single class name).",
@@ -903,7 +916,7 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--diagnostics-allowed-ips",
         nargs="*",
-        action="store",
+        action=_ExtendListAction,
         dest=const.SIGENERGY2MQTT_DIAGNOSTICS_ALLOWED_IPS,
         default=os.getenv(const.SIGENERGY2MQTT_DIAGNOSTICS_ALLOWED_IPS, None),
         help="List of allowed IP addresses for the diagnostics web server. If not specified, all IP addresses are allowed.",
