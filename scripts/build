@@ -31,7 +31,7 @@ for arg in "$@"; do
             build_stable=y
             build_alpha=n
             ;;
-        -h|--help)
+        *)
             echo "Usage: scripts/build [-f|--force] [-b|--beta] [-s|--stable]"
             echo "  -f, --force   Build even when no source files changed"
             echo "  -b, --beta    Produce a beta prerelease version"
