@@ -1,7 +1,7 @@
 <!-- git log [since tag]..HEAD --oneline -->
 # Changelog 
 
-[Unreleased]
+[2027.1.1] - 2027-01-01
 
 ### Added
 
@@ -13,8 +13,9 @@
 
 ### Fixed
 
-- PVOutput generation, consumption and battery power calculated from lifetime energy counters are no longer omitted while the counter is unchanged (e.g. no grid import while self-sufficient). An unchanged value is only re-published every `repeated-state-publish-interval`, so when that is longer than the scan interval the counter was treated as not updating, and the value was left out instead of being sent as 0
+- Statistics reports sent with the Send Report button now have the same columns as reports emailed by the mySigen app, which chooses them from the plant's equipment. The From EVDC and To EVDC columns (From/To EVDC in power reports) are included when the plant has a DC charger, To EVAC (EVAC Charging Power) when it has an AC charger, and 3rd Inv Production only when it has a third-party inverter, in the app's column order. The Revenue heading now shows the station currency, e.g. `Revenue(A$)`
 - Environment variables and command line options now override the same setting in the configuration file, as documented. Previously, the configuration file value was used for most hyphenated settings (e.g. `pvoutput.output-hour`, `home-assistant.discovery-prefix`, `mqtt.tls-insecure`, `influxdb.batch-size`) and for every Home Assistant and Health Check setting. Sensor overrides from `SIGENERGY2MQTT_SENSOR_OVERRIDES_JSON` or `--debug-sensor` are now merged with those in the configuration file for each sensor, rather than being replaced by them (#397)
+- PVOutput generation, consumption and battery power calculated from lifetime energy counters are no longer omitted while the counter is unchanged (e.g. no grid import while self-sufficient). An unchanged value is only re-published every `repeated-state-publish-interval`, so when that is longer than the scan interval the counter was treated as not updating, and the value was left out instead of being sent as 0
 - PVOutput consumption is now uploaded when `pvoutput.consumption` is `imported`. Previously no consumption value was sent with this setting, because the lifetime imported energy was not used to calculate consumption power (v4) (#399)
 - Command line options that accept multiple values (`--modbus-inverter-device-id`, `--modbus-accharger-device-id`, `--modbus-dccharger-device-id`, `--influxdb-include`, `--influxdb-exclude` and `--diagnostics-allowed-ips`) can now be repeated. Previously, only the values from the last occurrence were used (e.g. `--modbus-inverter-device-id=1 --modbus-inverter-device-id=2` only used inverter 2). If you repeat one of these options to override an earlier value, remove the earlier occurrence before upgrading, particularly for `--diagnostics-allowed-ips`, as all of the addresses specified will now be allowed
 
