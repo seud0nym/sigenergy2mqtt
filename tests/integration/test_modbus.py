@@ -81,3 +81,18 @@ async def test_modbus_read(mock_modbus_server):
     assert rr.registers[0] == 2
 
     client.close()
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.parametrize("device_id", [247, 1, 99], ids=["plant", "inverter", "unknown"])
+async def test_server_identity(mock_modbus_server, device_id):
+    """Every simulated device (including the catch-all) reports the identity of the test server."""
+    client = ModbusClient("127.0.0.1", port=mock_modbus_server)
+    try:
+        assert await client.connect()
+        rr = await client.read_device_information(device_id=device_id)
+        assert not rr.isError()
+        assert rr.information[0] == b"seud0nym"
+        assert rr.information[1] == b"sigenergy2mqtt"
+    finally:
+        client.close()

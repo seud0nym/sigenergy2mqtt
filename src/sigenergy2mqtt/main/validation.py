@@ -3,13 +3,14 @@ import hashlib
 import json
 import logging
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 import paho.mqtt.client as paho_mqtt
 import requests
 from paho.mqtt import MQTTException
 from paho.mqtt.enums import CallbackAPIVersion
 from pymodbus.exceptions import ModbusException
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import InputType, VoltageSource
 from sigenergy2mqtt.config import ConfigurationError, active_config
@@ -333,7 +334,7 @@ async def _probe_sensors(modbus_client: ModbusClient, sensors: list[ModbusSensor
                     logger.debug(f"{s.log_identity}: Validation read failed: {e}")
                     failed.append(s)
                 continue
-            if rr and rr.isError() and rr.exception_code == 0x02:
+            if rr and rr.isError() and cast(PDUexception, rr).exception_code == 0x02:
                 still_suspect.append(s)
             elif not rr or rr.isError():
                 # Any other error response (e.g. device failure) proves nothing either way

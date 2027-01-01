@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, cast
 
 import paho.mqtt.client as mqtt
-from pymodbus.pdu import ExceptionResponse
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import Constants, ProtocolVersion
 from sigenergy2mqtt.config import active_config
@@ -319,7 +319,7 @@ class WriteOnlySensorMixin(WriteableSensorMixin):
         self._icons = {"off": icon_off, "on": icon_on}
         self._values = {"off": value_off, "on": value_on}
 
-    async def _update_internal_state(self, **kwargs) -> bool | Exception | ExceptionResponse:
+    async def _update_internal_state(self, **kwargs) -> bool | Exception | PDUexception:
         """Write-only sensors don't have internal state."""
         return False
 

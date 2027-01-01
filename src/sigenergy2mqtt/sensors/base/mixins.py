@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import paho.mqtt.client as mqtt
 from pymodbus.exceptions import ModbusException
-from pymodbus.pdu import ExceptionResponse, ModbusPDU
+from pymodbus.pdu import ModbusPdu, PDUexception
 
 from sigenergy2mqtt.common import Constants, DeviceClass, InputType
 from sigenergy2mqtt.config import active_config
@@ -156,7 +156,7 @@ class ModbusSensorMixin(SensorDebuggingMixin):
         self.illegal_data_address = False  # Set to True when 0x02 ILLEGAL_DATA_ADDRESS exception occurs
         self.refresh_log_identity()
 
-    def _check_register_response(self, rr: ModbusPDU | None, source: str, **kwargs) -> bool:
+    def _check_register_response(self, rr: ModbusPdu | None, source: str, **kwargs) -> bool:
         """Check and handle Modbus register response.
 
         Args:
@@ -176,11 +176,11 @@ class ModbusSensorMixin(SensorDebuggingMixin):
         if self.debug_logging:
             logger.debug(f"{self.log_identity} Modbus {source} response: {rr}")
 
-        if not (rr.isError() or isinstance(rr, ExceptionResponse)):
+        if not (rr.isError() or isinstance(rr, PDUexception)):
             return True
 
         # Handle specific exception codes
-        exc_code = rr.exception_code
+        exc_code = cast(PDUexception, rr).exception_code
 
         if exc_code == self.ExceptionCode.ILLEGAL_FUNCTION:
             self._handle_illegal_function(source, rr, **kwargs)
@@ -195,7 +195,7 @@ class ModbusSensorMixin(SensorDebuggingMixin):
 
         return False
 
-    def _handle_illegal_function(self, source: str, rr: ModbusPDU, **kwargs) -> None:
+    def _handle_illegal_function(self, source: str, rr: ModbusPdu, **kwargs) -> None:
         """Handle illegal function exception."""
         logger.log(
             logging.ERROR if "skip_failure_logging" not in kwargs or not kwargs["skip_failure_logging"] else logging.DEBUG,
@@ -205,7 +205,7 @@ class ModbusSensorMixin(SensorDebuggingMixin):
             logger.debug(rr)
         raise ModbusException("0x01 ILLEGAL FUNCTION")
 
-    def _handle_illegal_data_address(self, source: str, rr: ModbusPDU, **kwargs) -> None:
+    def _handle_illegal_data_address(self, source: str, rr: ModbusPdu, **kwargs) -> None:
         """Handle illegal data address exception."""
         logger.log(
             logging.ERROR if "skip_failure_logging" not in kwargs or not kwargs["skip_failure_logging"] else logging.DEBUG,
@@ -228,7 +228,7 @@ class ModbusSensorMixin(SensorDebuggingMixin):
 
         raise ModbusException("0x02 ILLEGAL DATA ADDRESS")
 
-    def _handle_illegal_data_value(self, source: str, rr: ModbusPDU, **kwargs) -> None:
+    def _handle_illegal_data_value(self, source: str, rr: ModbusPdu, **kwargs) -> None:
         """Handle illegal data value exception."""
         logger.log(
             logging.ERROR if "skip_failure_logging" not in kwargs or not kwargs["skip_failure_logging"] else logging.DEBUG,
@@ -238,7 +238,7 @@ class ModbusSensorMixin(SensorDebuggingMixin):
             logger.debug(rr)
         raise ModbusException("0x03 ILLEGAL DATA VALUE")
 
-    def _handle_slave_device_failure(self, source: str, rr: ModbusPDU, **kwargs) -> None:
+    def _handle_slave_device_failure(self, source: str, rr: ModbusPdu, **kwargs) -> None:
         """Handle slave device failure exception."""
         logger.log(
             logging.ERROR if "skip_failure_logging" not in kwargs or not kwargs["skip_failure_logging"] else logging.DEBUG,
@@ -248,7 +248,7 @@ class ModbusSensorMixin(SensorDebuggingMixin):
             logger.debug(rr)
         raise ModbusException("0x04 SLAVE DEVICE FAILURE")
 
-    def _handle_unknown_exception(self, source: str, rr: ModbusPDU, **kwargs) -> None:
+    def _handle_unknown_exception(self, source: str, rr: ModbusPdu, **kwargs) -> None:
         """Handle unknown exception."""
         logger.log(
             logging.ERROR if "skip_failure_logging" not in kwargs or not kwargs["skip_failure_logging"] else logging.DEBUG,

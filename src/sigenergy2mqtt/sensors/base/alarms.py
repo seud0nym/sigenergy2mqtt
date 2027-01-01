@@ -8,7 +8,7 @@ import re
 import sys
 from typing import Any, Final, cast
 
-from pymodbus.pdu import ExceptionResponse
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import (
     DeviceClass,
@@ -434,7 +434,7 @@ class AlarmCombinedSensor(ReadOnlySensor, HybridInverter, PVInverter):
         """ProtocolVersion version is read-only for combined sensors."""
         raise NotImplementedError("protocol_version is read-only for AlarmCombinedSensor")
 
-    async def _update_internal_state(self, **kwargs) -> bool | Exception | ExceptionResponse:
+    async def _update_internal_state(self, **kwargs) -> bool | Exception | PDUexception:
         """Combined sensor doesn't update - it reads from sub-sensors."""
         return True
 

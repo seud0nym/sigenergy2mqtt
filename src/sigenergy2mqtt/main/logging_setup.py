@@ -32,6 +32,10 @@ class _FramerSkipFilter(logging.Filter):
     # Prefixes used by pymodbus Log.build_frame_log_line() for transport dumps.
     _TRANSPORT_PREFIXES = ("send: ", "recv: ", "extra: ")
 
+    # Responses skipped because of a function code mismatch, and (since pymodbus
+    # 3.17.0) because of a device or transaction id mismatch, respectively.
+    _SKIP_PATTERNS = ("request ask for ", "expected dev_id, transaction_id=")
+
     def __init__(self) -> None:
         super().__init__()
         # True only while the immediately preceding *non-transport* record on
@@ -42,7 +46,7 @@ class _FramerSkipFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         msg = record.getMessage()
-        is_skip = "request ask for " in msg and "Skipping." in msg
+        is_skip = "Skipping." in msg and any(pattern in msg for pattern in self._SKIP_PATTERNS)
         is_repeat = "Repeating...." in msg
         try:
             log_skipped = bool(active_config.modbus) and all(device.log_skipped for device in active_config.modbus)

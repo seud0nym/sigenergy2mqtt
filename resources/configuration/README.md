@@ -1154,7 +1154,7 @@ The default is `WARNING` (warnings, errors and critical failures).
 <tr><td><small>MQTT</small></td><td><small><code>n/a</code></small></td></tr>
 <tr><td><small>HA</small></td><td><small><code>n/a</code></small></td></tr>
 </table>
-If `false`, Modbus errors like "ERROR: request ask for transaction_id=x but got id=y, Skipping" and "ERROR: request ask for id=x but got id=y, Skipping" will **NOT** be logged.
+If `false`, Modbus errors like "ERROR: request ask for fc=x but got fc=y, Skipping" and "ERROR: expected dev_id, transaction_id=x but got y, Skipping" will **NOT** be logged.
 
 The default is `false`.
 

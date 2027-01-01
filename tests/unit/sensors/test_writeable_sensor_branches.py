@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from pymodbus.pdu import ExceptionResponse
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import InputType, ProtocolVersion
 from sigenergy2mqtt.config import Config, _swap_active_config
@@ -199,7 +199,7 @@ class TestReadWriteSensorConfigureMqttTopics:
                 payload_available = property(lambda self: 1)
                 payload_not_available = property(lambda self: 0)
 
-                async def _update_internal_state(self, **kwargs) -> bool | Exception | ExceptionResponse:
+                async def _update_internal_state(self, **kwargs) -> bool | Exception | PDUexception:
                     return True
 
             mock_control = _AvailabilityControl(

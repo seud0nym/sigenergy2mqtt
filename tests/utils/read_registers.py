@@ -3,9 +3,9 @@ import logging
 import os
 import sys
 
-from pymodbus import ExceptionResponse
 from pymodbus.client.mixin import ModbusClientMixin
 from pymodbus.exceptions import ModbusException
+from pymodbus.pdu import PDUexception
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 os.environ["SIGENERGY2MQTT_LOG_LEVEL"] = "DEBUG"
@@ -24,7 +24,7 @@ async def read_registers(client, device_address, register, count, type):
         rr = await client.read_holding_registers(register, count=count, device_id=device_address, trace=True)
     else:
         raise ModbusException(f"invalid {type=}")
-    if rr.isError() or isinstance(rr, ExceptionResponse):
+    if rr.isError() or isinstance(rr, PDUexception):
         match rr.exception_code:
             case 1:
                 logger.error("then: 0x01 ILLEGAL FUNCTION")

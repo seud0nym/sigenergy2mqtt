@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pymodbus.exceptions import ConnectionException, ModbusIOException, ParameterException
-from pymodbus.pdu import ExceptionResponse, ModbusPDU
+from pymodbus.pdu import ModbusPdu, PDUexception
 
 from sigenergy2mqtt.common.outage import OutageTracker, outage_tracker
 from sigenergy2mqtt.modbus.client import ModbusClient
@@ -23,7 +23,7 @@ def metrics():
 
 
 def _ok_pdu():
-    pdu = MagicMock(spec=ModbusPDU)
+    pdu = MagicMock(spec=ModbusPdu)
     pdu.isError.return_value = False
     pdu.registers = [1]
     return pdu
@@ -76,7 +76,7 @@ async def test_exception_response_ends_outage(metrics):
     """A Modbus exception response still proves the device is reachable."""
     client = ModbusClient("127.0.0.1", port=15020, track_outages=True)
     client.outage.failure(ModbusIOException("down"))
-    with patch(READ, new_callable=AsyncMock, return_value=ExceptionResponse(0x03, 0x02)):
+    with patch(READ, new_callable=AsyncMock, return_value=PDUexception(1, 0x03, 0x02)):
         await client.read_holding_registers(1)
     assert not client.outage.active
 

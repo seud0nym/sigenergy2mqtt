@@ -1,5 +1,5 @@
 import logging
-from unittest.mock import PropertyMock, patch
+from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
 from pymodbus.logging import Log
@@ -182,3 +182,25 @@ def test_pymodbus_repeating_marker_demoted_during_modbus_outage():
     outage_tracker("modbus://h:502").failure("down")
     logging.getLogger(PYMODBUS_LOGGER).setLevel(logging.WARNING)
     assert f.filter(_record("Repeating....", level=logging.WARNING)) is False
+
+
+@pytest.mark.parametrize(("response_device", "response_tid"), [(2, 1), (1, 9)], ids=["device_id", "transaction_id"])
+def test_skip_filter_matches_message_logged_by_pymodbus_framer(response_device, response_tid):
+    """Use the message pymodbus really logs, because its wording has changed between releases."""
+    from pymodbus.framer import FramerSocket
+    from pymodbus.pdu.data_message import PDUreadHoldingRegisters
+
+    from sigenergy2mqtt.main.logging_setup import _FramerSkipFilter
+
+    response = PDUreadHoldingRegisters(False, response_device, transaction_id=response_tid, registers=[1])
+    frame = FramerSocket(True, None).buildFrame(response)
+    with patch("pymodbus.framer.base.Log.error") as log_error:
+        FramerSocket(False, None).handleFrame(frame, 1, 1)
+    message = log_error.call_args.args[0]
+
+    device = MagicMock()
+    with patch.object(active_config, "modbus", [device]):
+        device.log_skipped = False
+        assert _FramerSkipFilter().filter(_record(message)) is False
+        device.log_skipped = True
+        assert _FramerSkipFilter().filter(_record(message)) is True

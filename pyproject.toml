@@ -9,7 +9,7 @@ dependencies = [
     "paho-mqtt==2.2.0",
     "pycryptodome==4.8.1",
     "psutil==7.2.2",
-    "pydantic-settings==2.16.4",
+    "pydantic-settings==2.17.0",
     "pymodbus==3.17.0",
     "requests==2.34.2",
     "ruamel.yaml==0.19.1",

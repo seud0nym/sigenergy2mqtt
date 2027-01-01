@@ -3,13 +3,14 @@ import logging
 import threading
 import time
 from dataclasses import dataclass
+from typing import cast
 
 from pymodbus import FramerType
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.client.mixin import ModbusClientMixin
 from pymodbus.exceptions import ConnectionException, ModbusException, ModbusIOException
 from pymodbus.logging import Log
-from pymodbus.pdu import ExceptionResponse, ModbusPDU
+from pymodbus.pdu import ModbusPdu, PDUexception
 
 from sigenergy2mqtt.common import InputType
 from sigenergy2mqtt.common.outage import OutageTracker, outage_tracker
@@ -126,7 +127,7 @@ class ModbusClient(AsyncModbusTcpClient, ModbusClientMixin):
 
     async def _read_registers(
         self, address: int, count: int = 1, device_id: int = 1, input_type: InputType = InputType.HOLDING, no_response_expected: bool = False, use_pre_read: bool = False, trace: bool = False
-    ) -> ModbusPDU:
+    ) -> ModbusPdu:
         """Read Modbus registers, optionally serving from read-ahead cache first.
 
         Args:
@@ -140,7 +141,7 @@ class ModbusClient(AsyncModbusTcpClient, ModbusClientMixin):
 
         Returns:
             A Modbus PDU response. If the backend returns ``None``, this method
-            converts it into an :class:`ExceptionResponse`.
+            converts it into an :class:`PDUexception`.
 
         Raises:
             ModbusException: Re-raised after updating error metrics.
@@ -177,8 +178,8 @@ class ModbusClient(AsyncModbusTcpClient, ModbusClientMixin):
                 # Any response, even an exception response, proves the device is reachable.
                 self._outage.success()
             if rr is None:
-                rr = ExceptionResponse(function_code=0x3 if input_type == InputType.HOLDING else 0x04, exception_code=0x5, device_id=device_id)
-            if rr.isError() or isinstance(rr, ExceptionResponse):
+                rr = PDUexception(device_id, function_code=0x3 if input_type == InputType.HOLDING else 0x04, exception_code=0x5)
+            if rr.isError() or isinstance(rr, PDUexception):
                 await Metrics.modbus_read_error()
                 return rr
             else:
@@ -253,16 +254,17 @@ class ModbusClient(AsyncModbusTcpClient, ModbusClientMixin):
         if rr:
             if device_id not in self._read_ahead_pdu:
                 self._read_ahead_pdu[device_id] = {}
-            if rr.isError() or isinstance(rr, ExceptionResponse):
+            if rr.isError() or isinstance(rr, PDUexception):
                 self._read_ahead_pdu[device_id].update({key: None for key in range(address, address + count)})  # Set registers to None to prevent unexpected values
+                result = cast(PDUexception, rr).exception_code
             else:
                 self._read_ahead_pdu[device_id].update({key: ReadAhead(address, count, device_id, input_type, rr) for key in range(address, address + count)})
-            result = rr.exception_code
+                result = 0  # Only exception PDUs have an exception_code attribute
         if result == 0:
             await Metrics.modbus_cache_fill()
         return result
 
-    async def read_holding_registers(self, address, *, count: int = 1, device_id: int = 1, no_response_expected: bool = False, trace: bool = False) -> ModbusPDU:
+    async def read_holding_registers(self, address, *, count: int = 1, device_id: int = 1, no_response_expected: bool = False, trace: bool = False) -> ModbusPdu:
         """Read holding registers, using read-ahead cache when available.
 
         Args:
@@ -277,7 +279,7 @@ class ModbusClient(AsyncModbusTcpClient, ModbusClientMixin):
         """
         return await self._read_registers(address, count=count, device_id=device_id, input_type=InputType.HOLDING, no_response_expected=no_response_expected, use_pre_read=True, trace=trace)
 
-    async def read_input_registers(self, address, *, count: int = 1, device_id: int = 1, no_response_expected: bool = False, trace: bool = False) -> ModbusPDU:
+    async def read_input_registers(self, address, *, count: int = 1, device_id: int = 1, no_response_expected: bool = False, trace: bool = False) -> ModbusPdu:
         """Read input registers, using read-ahead cache when available.
 
         Args:

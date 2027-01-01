@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from paho.mqtt.client import Client
 from pymodbus import ModbusException
-from pymodbus.pdu import ExceptionResponse
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import InputType, ProtocolVersion
 from sigenergy2mqtt.modbus import ModbusDataType
@@ -99,21 +99,21 @@ def test_modbus_sensor_mixin_debug_logging(caplog):
     sensor.debug_logging = True
 
     # Line 198
-    rr = ExceptionResponse(1)
+    rr = PDUexception(1, 0x03, 1)
     with pytest.raises(ModbusException):
         sensor._handle_illegal_function("test", rr)
     assert "Exception Response" in caplog.text or str(rr) in caplog.text
     caplog.clear()
 
     # Line 231
-    rr = ExceptionResponse(3)
+    rr = PDUexception(1, 0x03, 3)
     with pytest.raises(ModbusException):
         sensor._handle_illegal_data_value("test", rr)
     assert "Exception Response" in caplog.text or str(rr) in caplog.text
     caplog.clear()
 
     # Line 241
-    rr = ExceptionResponse(4)
+    rr = PDUexception(1, 0x03, 4)
     with pytest.raises(ModbusException):
         sensor._handle_slave_device_failure("test", rr)
     assert "Exception Response" in caplog.text or str(rr) in caplog.text
