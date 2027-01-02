@@ -6,7 +6,7 @@
 ![Python Version from PEP 621 TOML](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fseud0nym%2Fsigenergy2mqtt%2Frefs%2Fheads%2Fmain%2Fpyproject.toml)
 ![Coverage - Tests](resources/badges/tests.svg)
 ![Coverage - Total](resources/badges/coverage-total.svg)
-![Maintenance](https://img.shields.io/maintenance/yes/2026)
+![Maintenance](https://img.shields.io/maintenance/yes/2027)
 
 
 `sigenergy2mqtt` is a bridge between the Sigenergy energy system and the MQTT lightweight publish/subscribe messaging protocol.
