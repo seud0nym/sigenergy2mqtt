@@ -112,7 +112,7 @@ from random import randint, uniform
 import paho.mqtt.client as mqtt
 from aiohttp import web
 from paho.mqtt.enums import CallbackAPIVersion, MQTTErrorCode
-from pymodbus import FramerType, ModbusDeviceIdentification
+from pymodbus import FramerType, ModbusControlBlock, ModbusDeviceIdentification
 from pymodbus import __version__ as pymodbus_version
 from pymodbus.client.mixin import ModbusClientMixin
 from pymodbus.constants import ExcCodes
@@ -1515,6 +1515,27 @@ def _make_trace_pdu(_context: dict[int, "CustomDataBlock"]) -> Any:
     return trace_pdu
 
 
+def _make_control_block() -> ModbusControlBlock:
+    """Return a control block holding the identity of the test server.
+
+    Since pymodbus 3.17.0 the identity (and the diagnostic counters) belong to
+    each :class:`SimDevice` rather than to the server, so every device needs its
+    own control block.
+    """
+    return ModbusControlBlock(
+        identity=ModbusDeviceIdentification(
+            info_name={
+                "VendorName": "seud0nym",
+                "ProductCode": "sigenergy2mqtt",
+                "VendorUrl": "https://github.com/seud0nym/sigenergy2mqtt/",
+                "ProductName": "sigenergy2mqtt Testing Modbus Server",
+                "ModelName": "sigenergy2mqtt Testing Modbus Server",
+                "MajorMinorRevision": pymodbus_version,
+            }
+        )
+    )
+
+
 class CustomDataBlock:
     """Modbus data store for a single device address.
 
@@ -1793,6 +1814,7 @@ class CustomDataBlock:
             id=self.device_address,
             simdata=sim_data_list,
             action=self._make_device_action(),
+            mcb=_make_control_block(),
         )
 
     # ── Value encoding / writing ──────────────────────────────────────────────
@@ -2450,9 +2472,9 @@ async def run_async_server(
 
     _logger.info("Building SimDevice objects...")
     sim_devices: list[SimDevice] = [block.build_sim_device() for block in context.values()]
-    # Add a dummy catch-all device at ID 0 to prevent pymodbus simulator crashes
-    # when it tries to fall back to ID 0 for unknown unit IDs (e.g. during auto-discovery).
-    sim_devices.append(SimDevice(id=0, simdata=[SimData(0, datatype=DataType.REGISTERS, values=[0])]))
+    # Add a dummy catch-all device at ID 0, which pymodbus falls back to for unknown unit IDs
+    # (e.g. during auto-discovery), so that they respond with ILLEGAL_ADDRESS.
+    sim_devices.append(SimDevice(id=0, simdata=[SimData(0, datatype=DataType.REGISTERS, values=[0])], mcb=_make_control_block()))
 
     def _read_build_date() -> str:
         try:
@@ -2472,16 +2494,6 @@ async def run_async_server(
         # The trace_pdu hook handles latency injection and write-lock tracking.
         server = ModbusTcpServer(
             context=sim_devices,
-            identity=ModbusDeviceIdentification(
-                info_name={
-                    "VendorName": "seud0nym",
-                    "ProductCode": "sigenergy2mqtt",
-                    "VendorUrl": "https://github.com/seud0nym/sigenergy2mqtt/",
-                    "ProductName": "sigenergy2mqtt Testing Modbus Server",
-                    "ModelName": "sigenergy2mqtt Testing Modbus Server",
-                    "MajorMinorRevision": pymodbus_version,
-                }
-            ),
             address=(host, port),
             framer=FramerType.SOCKET,
             trace_pdu=_make_trace_pdu(context),

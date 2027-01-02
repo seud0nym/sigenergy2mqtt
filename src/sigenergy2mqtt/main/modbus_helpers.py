@@ -3,7 +3,7 @@ from typing import Any
 
 from paho.mqtt import MQTTException
 from pymodbus.exceptions import ModbusException
-from pymodbus.pdu import ModbusPDU
+from pymodbus.pdu import ModbusPdu
 
 from sigenergy2mqtt.common import InputType
 from sigenergy2mqtt.modbus import ModbusClient
@@ -46,7 +46,7 @@ async def get_state(sensor: Any, modbus_client: ModbusClient, device: str, defau
     return state
 
 
-async def read_registers(modbus_client: ModbusClient, register: int, count: int, device_id: int, input_type: InputType) -> ModbusPDU:
+async def read_registers(modbus_client: ModbusClient, register: int, count: int, device_id: int, input_type: InputType) -> ModbusPdu:
     """Read holding or input registers from a target device.
 
     ``input_type`` selects the Modbus function code. Raises ``ValueError`` if

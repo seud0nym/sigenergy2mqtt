@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from paho.mqtt.client import Client as MqttClient
 from pymodbus import ModbusException
-from pymodbus.pdu import ExceptionResponse
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import ProtocolVersion
 from sigenergy2mqtt.config import Config, _swap_active_config
@@ -90,7 +90,7 @@ class DummyModbusSensor(ModbusSensorMixin, ReadableSensorMixin):
         object.__setattr__(self, "_publishable", True)
         object.__setattr__(self, "force_publish", False)
 
-    async def _update_internal_state(self, **kwargs) -> bool | Exception | ExceptionResponse:
+    async def _update_internal_state(self, **kwargs) -> bool | Exception | PDUexception:
         return False
 
     def apply_sensor_overrides(self, registers):

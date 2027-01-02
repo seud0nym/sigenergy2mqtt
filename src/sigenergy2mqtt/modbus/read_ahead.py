@@ -1,7 +1,8 @@
 import copy
 from dataclasses import dataclass
+from typing import cast
 
-from pymodbus.pdu import ExceptionResponse, ModbusPDU
+from pymodbus.pdu import ModbusPdu, PDUexception
 
 from sigenergy2mqtt.common import InputType
 
@@ -18,14 +19,14 @@ class ReadAhead:
     count: int
     device_id: int
     input_type: InputType
-    pdu: ModbusPDU
+    pdu: ModbusPdu
 
     @property
     def last_address(self) -> int:
         """Return the inclusive final register address in this cached range."""
         return self.address + self.count - 1
 
-    def get_registers(self, address: int, count: int) -> ModbusPDU:
+    def get_registers(self, address: int, count: int) -> ModbusPdu:
         """Extract a sub-range from the cached PDU as a new response object.
 
         Args:
@@ -45,8 +46,8 @@ class ReadAhead:
             raise IndexError(f"{address=} < {self.address=})")
         elif address + count - 1 > self.last_address:
             raise IndexError(f"{address=} + {count=} - 1 > {self.last_address=})")
-        elif isinstance(self.pdu, ExceptionResponse) or self.pdu.isError():
-            raise IndexError(f"Underlying PDU is in error ({self.pdu.exception_code=})")
+        elif isinstance(self.pdu, PDUexception) or self.pdu.isError():
+            raise IndexError(f"Underlying PDU is in error (exception_code={cast(PDUexception, self.pdu).exception_code})")
         start = address - self.address
         end = start + count
         registers = self.pdu.registers[start:end]

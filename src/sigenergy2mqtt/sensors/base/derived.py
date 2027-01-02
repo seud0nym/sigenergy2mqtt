@@ -8,7 +8,7 @@ import logging
 from collections.abc import Coroutine
 from typing import Any
 
-from pymodbus.pdu import ExceptionResponse
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import ProtocolVersion
 
@@ -135,7 +135,7 @@ class DerivedSensor(TypedSensorMixin, Sensor):
             self._pending_update = False
         return published
 
-    async def _update_internal_state(self, **kwargs) -> bool | Exception | ExceptionResponse:
+    async def _update_internal_state(self, **kwargs) -> bool | Exception | PDUexception:
         """Derived sensors check if they were updated by source sensors."""
         return bool(getattr(self, "_pending_update", False))
 

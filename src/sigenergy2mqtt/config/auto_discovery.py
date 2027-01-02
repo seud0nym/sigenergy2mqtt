@@ -9,8 +9,9 @@ from dataclasses import dataclass, field
 from typing import cast
 
 import psutil
-from pymodbus import ExceptionResponse, FramerType, ModbusException
+from pymodbus import FramerType, ModbusException
 from pymodbus.client import AsyncModbusTcpClient
+from pymodbus.pdu import PDUexception
 
 logger = logging.getLogger(__name__)
 
@@ -193,7 +194,7 @@ async def get_serial_number(modbus: AsyncModbusTcpClient, sn_address: int, devic
     logger.debug(f" -> Reading serial number from modbus://{host}:{port} device_id={device_id} register {sn_address} count={REG_SERIAL_NUMBER_COUNT}")
     try:
         rr = await modbus.read_input_registers(address=sn_address, count=REG_SERIAL_NUMBER_COUNT, device_id=device_id)
-        if rr and not rr.isError() and not isinstance(rr, ExceptionResponse) and hasattr(rr, "registers") and len(rr.registers) >= REG_SERIAL_NUMBER_COUNT:
+        if rr and not rr.isError() and not isinstance(rr, PDUexception) and hasattr(rr, "registers") and len(rr.registers) >= REG_SERIAL_NUMBER_COUNT:
             return cast(str, modbus.convert_from_registers(rr.registers, AsyncModbusTcpClient.DATATYPE.STRING))
     except ModbusException as exc:
         logger.debug(f" -> Serial number read failed modbus://{host}:{port} device_id={device_id}: {exc}")

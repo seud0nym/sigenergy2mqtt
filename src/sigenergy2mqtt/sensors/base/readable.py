@@ -8,7 +8,7 @@ import time
 from typing import Any, cast
 
 from pymodbus.exceptions import ModbusException
-from pymodbus.pdu import ExceptionResponse
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import DeviceClass, InputType, ProtocolVersion, StateClass
 from sigenergy2mqtt.config.models import RegisterAccess
@@ -71,7 +71,7 @@ class ReadOnlySensor(TypedSensorMixin, ReadableSensorMixin, ModbusSensorMixin, S
             **kwargs,
         )
 
-    async def _update_internal_state(self, **kwargs) -> bool | Exception | ExceptionResponse:
+    async def _update_internal_state(self, **kwargs) -> bool | Exception | PDUexception:
         """Read current value from Modbus registers.
 
         Args:

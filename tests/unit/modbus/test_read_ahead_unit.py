@@ -3,7 +3,7 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from pymodbus.pdu import ExceptionResponse, ModbusPDU
+from pymodbus.pdu import ModbusPdu, PDUexception
 
 from sigenergy2mqtt.common import InputType
 from sigenergy2mqtt.modbus.read_ahead import ReadAhead
@@ -14,8 +14,8 @@ class TestReadAhead:
 
     @pytest.fixture
     def mock_pdu(self):
-        """Create a mock ModbusPDU with registers."""
-        pdu = MagicMock(spec=ModbusPDU)
+        """Create a mock ModbusPdu with registers."""
+        pdu = MagicMock(spec=ModbusPdu)
         pdu.isError.return_value = False
         pdu.registers = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
         pdu.exception_code = 0
@@ -35,7 +35,7 @@ class TestReadAhead:
 
     def test_last_address_single_register(self):
         """Test last_address with single register."""
-        pdu = MagicMock(spec=ModbusPDU)
+        pdu = MagicMock(spec=ModbusPdu)
         pdu.registers = [100]
         ra = ReadAhead(address=500, count=1, device_id=1, input_type=InputType.HOLDING, pdu=pdu)
 
@@ -45,7 +45,7 @@ class TestReadAhead:
         """Test successful get_registers within range."""
         with patch("sigenergy2mqtt.modbus.read_ahead.copy") as mock_copy:
             # Create a real deepcopy for the test
-            copied_pdu = MagicMock(spec=ModbusPDU)
+            copied_pdu = MagicMock(spec=ModbusPdu)
             mock_copy.deepcopy.return_value = copied_pdu
 
             read_ahead.get_registers(address=1002, count=3)
@@ -58,7 +58,7 @@ class TestReadAhead:
     def test_get_registers_first_register(self, read_ahead, mock_pdu):
         """Test get_registers for first register in range."""
         with patch("sigenergy2mqtt.modbus.read_ahead.copy") as mock_copy:
-            copied_pdu = MagicMock(spec=ModbusPDU)
+            copied_pdu = MagicMock(spec=ModbusPdu)
             mock_copy.deepcopy.return_value = copied_pdu
 
             read_ahead.get_registers(address=1000, count=1)
@@ -68,7 +68,7 @@ class TestReadAhead:
     def test_get_registers_last_register(self, read_ahead, mock_pdu):
         """Test get_registers for last register in range."""
         with patch("sigenergy2mqtt.modbus.read_ahead.copy") as mock_copy:
-            copied_pdu = MagicMock(spec=ModbusPDU)
+            copied_pdu = MagicMock(spec=ModbusPdu)
             mock_copy.deepcopy.return_value = copied_pdu
 
             read_ahead.get_registers(address=1009, count=1)
@@ -78,7 +78,7 @@ class TestReadAhead:
     def test_get_registers_full_range(self, read_ahead, mock_pdu):
         """Test get_registers for entire range."""
         with patch("sigenergy2mqtt.modbus.read_ahead.copy") as mock_copy:
-            copied_pdu = MagicMock(spec=ModbusPDU)
+            copied_pdu = MagicMock(spec=ModbusPdu)
             mock_copy.deepcopy.return_value = copied_pdu
 
             read_ahead.get_registers(address=1000, count=10)
@@ -105,7 +105,7 @@ class TestReadAhead:
     def test_get_registers_exactly_at_boundary(self, read_ahead, mock_pdu):
         """Test get_registers exactly at the boundary (should succeed)."""
         with patch("sigenergy2mqtt.modbus.read_ahead.copy") as mock_copy:
-            copied_pdu = MagicMock(spec=ModbusPDU)
+            copied_pdu = MagicMock(spec=ModbusPdu)
             mock_copy.deepcopy.return_value = copied_pdu
 
             # Address 1007, count 3: last address = 1007 + 3 - 1 = 1009 (exactly at boundary)
@@ -114,8 +114,8 @@ class TestReadAhead:
             assert copied_pdu.registers == [800, 900, 1000]
 
     def test_get_registers_pdu_is_exception_response(self):
-        """Test get_registers raises IndexError when PDU is ExceptionResponse."""
-        exception_pdu = ExceptionResponse(function_code=0x03, exception_code=0x02, device_id=1)
+        """Test get_registers raises IndexError when PDU is PDUexception."""
+        exception_pdu = PDUexception(1, function_code=0x03, exception_code=0x02)
 
         ra = ReadAhead(address=1000, count=10, device_id=1, input_type=InputType.HOLDING, pdu=exception_pdu)
 
@@ -126,7 +126,7 @@ class TestReadAhead:
 
     def test_get_registers_pdu_is_error(self):
         """Test get_registers raises IndexError when PDU.isError() returns True."""
-        error_pdu = MagicMock(spec=ModbusPDU)
+        error_pdu = MagicMock(spec=ModbusPdu)
         error_pdu.isError.return_value = True
         error_pdu.exception_code = 5
         error_pdu.registers = [100, 200]
@@ -140,7 +140,7 @@ class TestReadAhead:
 
     def test_get_registers_count_mismatch(self):
         """Test get_registers raises IndexError when register count doesn't match."""
-        pdu = MagicMock(spec=ModbusPDU)
+        pdu = MagicMock(spec=ModbusPdu)
         pdu.isError.return_value = False
         # Only 3 registers but claiming count of 5
         pdu.registers = [100, 200, 300]
@@ -156,7 +156,7 @@ class TestReadAhead:
 
     def test_read_ahead_dataclass_fields(self):
         """Test that ReadAhead has correct dataclass fields."""
-        pdu = MagicMock(spec=ModbusPDU)
+        pdu = MagicMock(spec=ModbusPdu)
 
         ra = ReadAhead(address=2000, count=20, device_id=5, input_type=InputType.HOLDING, pdu=pdu)
 

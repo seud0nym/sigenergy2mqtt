@@ -1,6 +1,16 @@
 <!-- git log [since tag]..HEAD --oneline -->
 # Changelog 
 
+[Unreleased]
+
+### Changed
+
+- Updated pycryptodome from 4.8.0 to 4.8.1
+- Updated pymodbus from 3.16.3 to 3.17.0
+- Updated pydantic-settings from 2.16.4 to 2.17.0
+
+---
+
 [2027.1.1] - 2027-01-01
 
 ### Added

@@ -1,6 +1,8 @@
 import logging
+from typing import cast
 
 from pymodbus.exceptions import ModbusException
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.common import Constants, InputType, ProtocolVersion
 from sigenergy2mqtt.modbus import ModbusClient
@@ -49,7 +51,7 @@ async def probe_protocol(modbus_client: ModbusClient) -> ProtocolVersion:
         try:
             rr = await read_registers(modbus_client, register, count=count, device_id=Constants.PLANT_DEVICE_ADDRESS, input_type=input_type)
             if rr.isError():
-                logger.debug(f"FAILURE {get_modbus_url(modbus_client)} {register=} {count=} device_id={Constants.PLANT_DEVICE_ADDRESS} -> {rr.exception_code=}")
+                logger.debug(f"FAILURE {get_modbus_url(modbus_client)} {register=} {count=} device_id={Constants.PLANT_DEVICE_ADDRESS} -> exception_code={cast(PDUexception, rr).exception_code}")
             else:
                 logger.debug(f"SUCCESS {get_modbus_url(modbus_client)} {register=} {count=} device_id={Constants.PLANT_DEVICE_ADDRESS} -> OK protocol=V{version.value}")
                 return version
@@ -65,7 +67,7 @@ async def probe_optional_interface(modbus_client: ModbusClient, register: int, i
     try:
         rr = await read_registers(modbus_client, register, count=1, device_id=Constants.PLANT_DEVICE_ADDRESS, input_type=InputType.HOLDING)
         if rr.isError():
-            logger.debug(f"FAILURE {get_modbus_url(modbus_client)} {register=} count=1 device_id={Constants.PLANT_DEVICE_ADDRESS} -> {rr.exception_code=} : NO {interface_name}")
+            logger.debug(f"FAILURE {get_modbus_url(modbus_client)} {register=} count=1 device_id={Constants.PLANT_DEVICE_ADDRESS} -> exception_code={cast(PDUexception, rr).exception_code} : NO {interface_name}")
             return False
         logger.debug(f"SUCCESS {get_modbus_url(modbus_client)} {register=} count=1 device_id={Constants.PLANT_DEVICE_ADDRESS} -> HAS {interface_name}")
         return True

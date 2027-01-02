@@ -43,7 +43,8 @@ os.environ["SIGENERGY2MQTT_MODBUS_HOST"] = "127.0.0.1"
 if __name__ == "__main__":
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
-from pymodbus.pdu import ExceptionResponse, ModbusPDU
+from pymodbus.pdu import ModbusPdu, PDUexception
+from pymodbus.pdu.data_message import PDUreadHoldingRegisters
 
 from sigenergy2mqtt.common import (
     DeviceClass,
@@ -171,7 +172,7 @@ class DummyModbusClient(ModbusClient):
 
         self.data = data
 
-    def get_state(self, address: int, device_id: int) -> ModbusPDU:
+    def get_state(self, address: int, device_id: int) -> ModbusPdu:
         """Return the pre-populated register data for the given address.
 
         Args:
@@ -180,7 +181,7 @@ class DummyModbusClient(ModbusClient):
                 devices share the same in-memory data store in this dummy client.
 
         Returns:
-            A :class:`ModbusPDU` containing the registers stored at ``address``.
+            A :class:`ModbusPdu` containing the registers stored at ``address``.
 
         Raises:
             ValueError: If ``address`` has no entry in the data store, indicating a
@@ -189,14 +190,14 @@ class DummyModbusClient(ModbusClient):
         result = self.data.get(address, None)
         if result is None:
             logger.warning(f"Address {address} not found in dummy Modbus client data store")
-            return ExceptionResponse(function_code=0x03, exception_code=0x02, device_id=device_id)  # Modbus exception response for "Illegal Data Address"
-        return ModbusPDU(registers=result)
+            return PDUexception(device_id, function_code=0x03, exception_code=0x02)  # Modbus exception response for "Illegal Data Address"
+        return PDUreadHoldingRegisters(False, device_id, registers=result)
 
-    async def read_holding_registers(self, address: int, *, count: int = 1, device_id: int = 1, no_response_expected: bool = False, trace: bool = False) -> ModbusPDU:
+    async def read_holding_registers(self, address: int, *, count: int = 1, device_id: int = 1, no_response_expected: bool = False, trace: bool = False) -> ModbusPdu:
         """Simulate a holding register read by returning pre-populated data for ``address``."""
         return self.get_state(address, device_id)
 
-    async def read_input_registers(self, address: int, *, count: int = 1, device_id: int = 1, no_response_expected: bool = False, trace: bool = False) -> ModbusPDU:
+    async def read_input_registers(self, address: int, *, count: int = 1, device_id: int = 1, no_response_expected: bool = False, trace: bool = False) -> ModbusPdu:
         """Simulate an input register read by returning pre-populated data for ``address``."""
         return self.get_state(address, device_id)
 

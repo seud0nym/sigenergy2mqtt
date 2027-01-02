@@ -2,7 +2,8 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from pymodbus import ExceptionResponse, ModbusException
+from pymodbus import ModbusException
+from pymodbus.pdu import PDUexception
 
 from sigenergy2mqtt.config import auto_discovery
 
@@ -78,7 +79,7 @@ async def test_get_serial_number_success():
 @pytest.mark.asyncio
 async def test_get_serial_number_exception_response():
     modbus = AsyncMock()
-    modbus.read_input_registers.return_value = ExceptionResponse(0x04)
+    modbus.read_input_registers.return_value = PDUexception(1, 0x04, 0x02)
 
     result = await auto_discovery.get_serial_number(modbus, 1, device_id=1)
     assert result is None

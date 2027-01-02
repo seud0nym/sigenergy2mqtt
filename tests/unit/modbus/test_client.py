@@ -4,7 +4,8 @@ import threading
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from pymodbus.pdu import ExceptionResponse, ModbusPDU
+from pymodbus.pdu import ModbusPdu, PDUexception
+from pymodbus.pdu.data_message import PDUreadInputRegisters
 
 from sigenergy2mqtt.common import InputType
 from sigenergy2mqtt.modbus.client import ModbusClient, ModbusClientHealth
@@ -29,8 +30,8 @@ class TestModbusClient:
 
     @pytest.fixture
     def mock_pdu(self):
-        """Create a mock ModbusPDU."""
-        pdu = MagicMock(spec=ModbusPDU)
+        """Create a mock ModbusPdu."""
+        pdu = MagicMock(spec=ModbusPdu)
         pdu.isError.return_value = False
         pdu.registers = [100, 200, 300, 400, 500]
         pdu.exception_code = 0
@@ -38,8 +39,8 @@ class TestModbusClient:
 
     @pytest.fixture
     def mock_error_pdu(self):
-        """Create a mock error ModbusPDU."""
-        pdu = MagicMock(spec=ModbusPDU)
+        """Create a mock error ModbusPdu."""
+        pdu = MagicMock(spec=ModbusPdu)
         pdu.isError.return_value = True
         pdu.exception_code = 2
         return pdu
@@ -160,8 +161,8 @@ class TestModbusClient:
 
                 result = await client._read_registers(address=100, count=1, device_id=1, input_type=InputType.HOLDING, use_pre_read=False)
 
-                # Should create ExceptionResponse
-                assert isinstance(result, ExceptionResponse)
+                # Should create PDUexception
+                assert isinstance(result, PDUexception)
                 mock_metrics.modbus_read_error.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -256,6 +257,24 @@ class TestModbusClient:
                 assert 1 in client._read_ahead_pdu
                 for addr in range(100, 105):
                     assert client._read_ahead_pdu[1][addr] is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("pdu", "expected"),
+        [
+            (PDUreadInputRegisters(False, 1, registers=[1, 2, 3, 4, 5]), 0),
+            (PDUexception(1, 0x04, 0x02), 2),
+        ],
+    )
+    async def test_read_ahead_registers_returns_exception_code_of_real_pdus(self, client, pdu, expected):
+        """Since pymodbus 3.17.0 successful responses have no exception_code attribute (a mock would hide that)."""
+        with patch("sigenergy2mqtt.metrics.Metrics") as mock_metrics:
+            mock_metrics.modbus_read = AsyncMock()
+            mock_metrics.modbus_read_error = AsyncMock()
+            mock_metrics.modbus_cache_fill = AsyncMock()
+
+            with patch("pymodbus.client.AsyncModbusTcpClient.read_input_registers", new_callable=AsyncMock, return_value=pdu):
+                assert await client.read_ahead_registers(address=100, count=5, device_id=1, input_type=InputType.INPUT) == expected
 
     @pytest.mark.asyncio
     async def test_read_holding_registers_delegates(self, client, mock_pdu):
